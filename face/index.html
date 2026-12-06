@@ -78,6 +78,84 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
   .right{max-width:none;min-width:0}
 }
 
+/* ---------- duel ---------- */
+#duel{position:fixed;inset:0;z-index:20;background:#141210;overflow:hidden;color:var(--paper);user-select:none}
+#duel.hidden{display:none}
+#duel .bg{position:absolute;inset:0;transition:opacity .6s}
+#duel .bgL{background:var(--acc);clip-path:polygon(0 0,57% 0,43% 100%,0 100%)}
+#duel .bgR{background:#2f6f6a;clip-path:polygon(57% 0,100% 0,100% 100%,43% 100%)}
+#duel.intro .bgL{animation:inL .45s cubic-bezier(.2,.9,.2,1) both}
+#duel.intro .bgR{animation:inR .45s cubic-bezier(.2,.9,.2,1) both}
+@keyframes inL{from{transform:translateX(-100%)}}
+@keyframes inR{from{transform:translateX(100%)}}
+#duel .speed{position:absolute;inset:-20%;background:repeating-linear-gradient(100deg,rgba(255,255,255,.07) 0 2px,transparent 2px 70px);animation:speed .35s linear infinite;transition:opacity .6s}
+@keyframes speed{to{transform:translateX(70px)}}
+#duel .rays{position:absolute;left:50%;top:42%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;opacity:0;transition:opacity .8s;
+  background:repeating-conic-gradient(from 0deg,rgba(244,239,230,.05) 0 6deg,transparent 6deg 18deg);animation:spinr 40s linear infinite}
+@keyframes spinr{to{transform:rotate(360deg)}}
+#duel .p{position:absolute;top:50%;display:flex;flex-direction:column;align-items:center;gap:14px;transition:all .7s cubic-bezier(.2,.8,.2,1)}
+#duel .p.L{left:7vw;transform:translateY(-52%)}
+#duel .p.R{right:7vw;transform:translateY(-52%)}
+#duel .frame{width:min(32vw,58vh);aspect-ratio:1;border:6px solid var(--paper);border-radius:10px;overflow:hidden;background:#222;
+  box-shadow:14px 14px 0 rgba(0,0,0,.35);transition:all .7s cubic-bezier(.2,.8,.2,1)}
+#duel .L .frame{rotate:-4deg}
+#duel .R .frame{rotate:4deg}
+#duel .frame img{width:100%;height:100%;object-fit:cover;display:block}
+#duel.intro .p.L{animation:pinL .6s .15s cubic-bezier(.2,1.25,.3,1) both}
+#duel.intro .p.R{animation:pinR .6s .15s cubic-bezier(.2,1.25,.3,1) both}
+@keyframes pinL{from{translate:-70vw 0}}
+@keyframes pinR{from{translate:70vw 0}}
+#duel .who{font-weight:500;font-size:18px;letter-spacing:.06em;background:var(--ink);padding:4px 14px;border-radius:6px}
+#duel .vs{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-weight:600;font-style:italic;font-size:24vh;line-height:1;
+  color:var(--paper);text-shadow:8px 8px 0 var(--ink);transition:opacity .4s,transform .5s}
+#duel.intro .vs{animation:slam .45s .62s cubic-bezier(.3,1.5,.4,1) both}
+@keyframes slam{from{opacity:0;transform:translate(-50%,-50%) scale(4.5) rotate(-18deg)}to{opacity:1}}
+#duel.intro{animation:shake .4s 1.05s}
+@keyframes shake{20%{translate:-14px 8px}40%{translate:12px -10px}60%{translate:-8px 6px}80%{translate:5px -3px}}
+#duel .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#duel.intro .flash{animation:flash .5s 1.02s}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+#duel .skip{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:13px;color:rgba(244,239,230,.6)}
+/* question */
+#duel .q{position:absolute;left:50%;top:9vh;width:min(1200px,86vw);transform:translateX(-50%);text-align:center;opacity:0;pointer-events:none;transition:opacity .4s}
+#duel .ql{display:inline-block;font-size:15px;letter-spacing:.12em;color:#e9b949;border:1px solid rgba(233,185,73,.5);border-radius:999px;padding:3px 14px;margin-bottom:18px}
+#dQ{font-weight:500;font-size:clamp(34px,5.4vw,84px);line-height:1.28}
+#dQ span{display:inline-block;white-space:pre;animation:word .55s cubic-bezier(.2,.9,.2,1) both}
+@keyframes word{from{opacity:0;transform:translateY(.5em) scale(.9);filter:blur(6px)}}
+#duel .ok,#duel .bar button,#duel .resbar button{font:inherit;font-weight:500;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+#duel .ok{font-size:20px;padding:12px 26px;background:var(--paper);color:var(--ink);opacity:0;pointer-events:none;transition:opacity .4s .3s,transform .15s}
+#duel .ok:hover{transform:translateY(-2px)}
+#duel .bar,#duel .resbar{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:10px;opacity:0;pointer-events:none;transition:opacity .4s}
+#duel .bar button,#duel .resbar button{font-size:15px;padding:10px 16px;background:rgba(244,239,230,.1);color:var(--paper)}
+#duel .bar button:hover,#duel .resbar button:hover{background:rgba(244,239,230,.2)}
+#duel .resbar .go{background:var(--paper);color:var(--ink);font-size:17px}
+#duel kbd{background:rgba(0,0,0,.12);border-color:rgba(0,0,0,.15);color:inherit}
+#duel .bar kbd,#duel .resbar kbd{background:rgba(244,239,230,.12);border-color:transparent}
+#duel.ask .bg,#duel.done .bg{opacity:.16}
+#duel.ask .speed,#duel.done .speed{opacity:0}
+#duel.ask .rays,#duel.done .rays{opacity:1}
+#duel.ask .vs,#duel.done .vs{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+#duel.ask .skip,#duel.done .skip{display:none}
+#duel.ask .p,#duel.done .p{top:auto;bottom:90px;transform:none}
+#duel.ask .p.L,#duel.done .p.L{left:4vw}
+#duel.ask .p.R,#duel.done .p.R{right:4vw}
+#duel.ask .frame,#duel.done .frame{width:min(17vw,27vh)}
+#duel.ask .q,#duel.done .q{opacity:1}
+#duel.ask .ok{opacity:1;pointer-events:auto}
+#duel.ask .bar{opacity:1;pointer-events:auto}
+/* result */
+#duel .stamp{position:absolute;left:50%;top:46%;translate:-50% -50%;white-space:nowrap;font-weight:600;font-size:clamp(40px,5.6vw,88px);color:#fff;background:var(--acc);
+  padding:6px 34px;border-radius:12px;rotate:-5deg;opacity:0;pointer-events:none;box-shadow:10px 10px 0 rgba(0,0,0,.35)}
+#duel.done .stamp{animation:stamp .45s cubic-bezier(.3,1.5,.4,1) both}
+@keyframes stamp{from{opacity:0;transform:scale(3)}to{opacity:1;transform:scale(1)}}
+#duel.winB .stamp{rotate:5deg;background:#2f6f6a}
+#duel.none .stamp{background:#4a4640;rotate:-2deg}
+#duel.done .q{opacity:.35}
+#duel.done .resbar{opacity:1;pointer-events:auto}
+#duel.winA .p.L .frame,#duel.winB .p.R .frame{width:min(22vw,36vh);border-color:#e9b949;box-shadow:0 0 0 6px var(--acc),14px 14px 0 rgba(0,0,0,.35)}
+#duel.winA .p.R,#duel.winB .p.L,#duel.none .p{filter:grayscale(1);opacity:.45}
+#dConf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
 /* dialogs */
 dialog{background:var(--paper);color:var(--ink);border:none;border-radius:16px;padding:26px 28px;max-width:620px;width:92vw;box-shadow:0 24px 70px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(20,18,15,.6)}
@@ -142,8 +220,8 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <div class="card">
     <img id="winFace" alt="">
     <div class="right">
-      <div class="eyebrow">ผู้ถูกเลือก</div>
-      <div class="title">ตาคุณแล้ว</div>
+      <div class="eyebrow" id="eyebrow">ผู้ถูกเลือก</div>
+      <div class="title" id="winTitle">ตาคุณแล้ว</div>
       <div id="qBox">
         <div class="ql">คำถาม</div>
         <div id="qText"></div>
@@ -151,10 +229,27 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
       </div>
       <div class="actions">
         <button class="btn primary" id="again">สุ่มคนต่อไป <kbd>N</kbd></button>
+        <button class="btn line" id="swap" style="display:none">สลับคน <kbd>S</kbd></button>
         <button class="btn line" id="back">กลับไปที่กล้อง <kbd>Esc</kbd></button>
       </div>
     </div>
   </div>
+</div>
+
+<div id="duel" class="hidden">
+  <div class="rays"></div>
+  <div class="bg bgL"></div><div class="bg bgR"></div>
+  <div class="speed"></div>
+  <div class="q"><div class="ql">คำถาม</div><div id="dQ"></div></div>
+  <div class="p L"><div class="frame"><img id="dA" alt=""></div><div class="who">ผู้ท้าชิง 1</div><button class="ok" data-w="0">ตอบถูก <kbd>1</kbd></button></div>
+  <div class="p R"><div class="frame"><img id="dB" alt=""></div><div class="who">ผู้ท้าชิง 2</div><button class="ok" data-w="1">ตอบถูก <kbd>2</kbd></button></div>
+  <div class="vs">VS</div>
+  <div class="stamp" id="stamp">ถูกต้อง</div>
+  <div class="skip">คลิกหรือกด Enter เพื่อขึ้นคำถาม</div>
+  <div class="bar"><button id="dNone">ไม่มีใครถูก <kbd>0</kbd></button><button id="dNewQ">เปลี่ยนคำถาม <kbd>Q</kbd></button><button id="dExit">ออก <kbd>Esc</kbd></button></div>
+  <div class="resbar"><button class="go" id="dNext">รอบต่อไป <kbd>Space</kbd></button><button id="dBack">กลับไปที่กล้อง <kbd>Esc</kbd></button></div>
+  <div class="flash"></div>
+  <canvas id="dConf"></canvas>
 </div>
 
 <dialog id="phone">
@@ -187,8 +282,10 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
     <li>ถ้าแถวหลังไม่ติด ไปที่ตั้งค่า แล้วเลือกการค้นหาแบบ “ละเอียด”</li>
     <li>หลังกดสุ่ม คลิกที่กรอบเพื่อตัดคนนั้นออก (เช่น ครู) หรือคลิกที่ว่างเพื่อเพิ่มหน้าเอง</li>
   </ul>
+  <h3>โหมดดวล</h3>
+  <p>สุ่มได้คนแรก กดยืนยันหรือสลับคน แล้วสุ่มคนที่สองแบบเดียวกัน จากนั้นจะขึ้นฉาก VS และคำถามเต็มจอ ใครตอบถูกให้ครูกดเลือกเอง</p>
   <h3>ปุ่มลัด</h3>
-  <p><kbd>Space</kbd> ถ่ายใหม่แล้วสุ่ม &nbsp; <kbd>N</kbd> สุ่มคนต่อไปจากภาพเดิม &nbsp; <kbd>Q</kbd> เปลี่ยนคำถาม &nbsp; <kbd>Esc</kbd> กลับไปที่กล้อง</p>
+  <p><kbd>Space</kbd> ถ่ายใหม่แล้วสุ่ม &nbsp; <kbd>Enter</kbd> ยืนยัน &nbsp; <kbd>S</kbd> สลับคน &nbsp; <kbd>1</kbd> <kbd>2</kbd> คนที่ตอบถูก &nbsp; <kbd>0</kbd> ไม่มีใครถูก &nbsp; <kbd>Q</kbd> เปลี่ยนคำถาม &nbsp; <kbd>Esc</kbd> กลับไปที่กล้อง</p>
   <p class="muted">ภาพประมวลผลในเครื่องนี้เท่านั้น ไม่มีการอัปโหลด</p>
   <div class="foot"><button class="btn line" onclick="this.closest('dialog').close()">ปิด</button></div>
 </dialog>
@@ -208,7 +305,8 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <input type="range" id="sConf" min="0.3" max="0.9" step="0.05">
   <label for="sDur">เวลาหมุนสุ่ม <b id="sDurV"></b> วินาที</label>
   <input type="range" id="sDur" min="1" max="10" step="0.5">
-  <div class="row" style="margin-top:14px"><input type="checkbox" id="sNoRep"><label for="sNoRep">สุ่มคนต่อไปไม่ซ้ำคนเดิมในภาพเดียวกัน</label></div>
+  <div class="row" style="margin-top:14px"><input type="checkbox" id="sDuel"><label for="sDuel">โหมดดวล: สุ่ม 2 คนมาตอบแข่งกัน</label></div>
+  <div class="row" style="margin-top:8px"><input type="checkbox" id="sNoRep"><label for="sNoRep">สุ่มคนต่อไปไม่ซ้ำคนเดิมในภาพเดียวกัน</label></div>
   <div class="row" style="margin-top:8px"><input type="checkbox" id="sSound"><label for="sSound">เปิดเสียง</label></div>
   <div class="foot" style="justify-content:space-between">
     <button class="btn" id="clearHist">ล้างรายชื่อที่ถูกเลือกแล้ว</button>
@@ -235,7 +333,7 @@ const snap = document.createElement('canvas'), sctx = snap.getContext('2d');
 const tile = document.createElement('canvas'), tctx = tile.getContext('2d', {willReadFrequently:true});
 const statusEl = $('#status'), spinBtn = $('#spin'), camSel = $('#camSel');
 
-const S = Object.assign({mirror:false, grid:2, minConf:0.5, duration:4, sound:true, noRepeat:true, showQ:true,
+const S = Object.assign({duel:true, mirror:false, grid:2, minConf:0.5, duration:4, sound:true, noRepeat:true, showQ:true,
   questions: DEFAULT_Q.join('\n'), cam:''}, JSON.parse(localStorage.facepick || '{}'));
 const save = () => localStorage.facepick = JSON.stringify(S);
 
@@ -528,6 +626,7 @@ async function spin(fresh) {
   busy = true; spinBtn.disabled = true; hideWinner();
   try {
     if (fresh) {
+      round = [];
       if (!srcSize()[0]) { setStatus('ยังไม่มีภาพจากกล้อง'); return; }
       grab(await phoneStill()); mode = 'frozen'; hi = -1; faces = [];
       $('#tip').style.display = 'block';
@@ -535,7 +634,9 @@ async function spin(fresh) {
       await aiReady;
       faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2]);
     }
-    const pool = faces.map((_, i) => i).filter(i => !faces[i].excluded && !(S.noRepeat && faces[i].picked));
+    const avail = () => faces.map((_, i) => i).filter(i => !faces[i].excluded && !faces[i].inRound && !faces[i].skip && !(S.noRepeat && faces[i].picked));
+    let pool = avail();
+    if (!pool.length && faces.some(f => f.skip)) { faces.forEach(f => f.skip = false); pool = avail(); }
     if (!pool.length) {
       setStatus(faces.length ? 'ทุกคนในภาพนี้ถูกเลือกแล้ว กด Space เพื่อถ่ายใหม่'
         : 'ยังไม่เจอหน้าใคร ลองขยับกล้องหรือเพิ่มแสง หรือคลิกที่หน้าคนเพื่อเพิ่มเอง แล้วกด N');
@@ -555,7 +656,7 @@ async function spin(fresh) {
     hi = target; flashing = true; beep(1200, 0.08);
     await sleep(900);
     flashing = false;
-    showWinner(target);
+    S.duel ? showPick(target) : showWinner(target);
   } finally { busy = false; spinBtn.disabled = false; }
 }
 
@@ -573,34 +674,136 @@ function pickQuestion() {
   let q; do q = qs[Math.floor(Math.random() * qs.length)]; while (qs.length > 1 && q === lastQ);
   return lastQ = q;
 }
+function cardMode(eyebrow, title, again, swap) {
+  $('#eyebrow').textContent = eyebrow; $('#winTitle').textContent = title;
+  $('#again').innerHTML = again; $('#swap').style.display = swap ? '' : 'none';
+}
+function addHistory(url) {
+  const img = document.createElement('img'); img.src = url; img.title = new Date().toLocaleTimeString('th-TH');
+  $('#history .lbl').after(img);
+}
+
+/* ---------- duel: pick two, VS, question, teacher judges ---------- */
+let round = [], curPick = null, phase = 'idle', duelTimer = 0;
+function showPick(i) {
+  curPick = {i, url: cropFace(faces[i])};
+  phase = 'pick';
+  const n = round.length + 1;
+  $('#winFace').src = curPick.url;
+  cardMode(`ผู้ท้าชิงคนที่ ${n} จาก 2`, n === 1 ? 'คนแรก' : 'คู่ดวล',
+    n === 1 ? 'ยืนยัน แล้วสุ่มคนที่ 2 <kbd>Enter</kbd>' : 'ยืนยัน ไปดวลกัน <kbd>Enter</kbd>', true);
+  $('#qBox').style.display = 'none';
+  $('#win').classList.remove('hidden');
+  setStatus(n === 1 ? 'ได้คนแรกแล้ว ยืนยันหรือสลับ' : 'ได้คนที่สองแล้ว ยืนยันหรือสลับ');
+  beep(660, .12, 'triangle', .12); beep(990, .18, 'triangle', .12, .1);
+}
+function confirmPick() {
+  if (phase !== 'pick' || !curPick) return;
+  faces[curPick.i].inRound = true; round.push(curPick); curPick = null; hideWinner();
+  if (round.length < 2) { phase = 'idle'; spin(false); } else startDuel();
+}
+function swapPick() {
+  if (phase !== 'pick' || !curPick) return;
+  faces[curPick.i].skip = true; curPick = null; hideWinner(); phase = 'idle'; spin(false);
+}
+function cancelRound() {
+  faces.forEach(f => { f.inRound = false; f.skip = false; });
+  round = []; curPick = null; phase = 'idle';
+}
+function startDuel() {
+  phase = 'duel';
+  const d = $('#duel');
+  $('#dA').src = round[0].url; $('#dB').src = round[1].url;
+  d.className = ''; void d.offsetWidth; d.className = 'intro';
+  whoosh(); setTimeout(boom, 1000);
+  setStatus('ดวลกัน!');
+  clearTimeout(duelTimer); duelTimer = setTimeout(askQuestion, 2900);
+}
+function askQuestion() {
+  clearTimeout(duelTimer);
+  const d = $('#duel');
+  if (phase !== 'duel' || !d.classList.contains('intro')) return;
+  d.className = 'ask';
+  setDuelQ(pickQuestion() || 'พร้อมไหม?');
+  beep(520, .2, 'triangle', .1); beep(780, .25, 'triangle', .1, .12);
+}
+function setDuelQ(q) {
+  const el = $('#dQ'); el.innerHTML = '';
+  const parts = window.Intl?.Segmenter ? [...new Intl.Segmenter('th', {granularity: 'word'}).segment(q)].map(x => x.segment) : [q];
+  parts.forEach((w, k) => {
+    const sp = document.createElement('span'); sp.textContent = w;
+    sp.style.animationDelay = (0.2 + k * 0.07) + 's'; el.appendChild(sp);
+  });
+}
+function judge(w) {
+  const d = $('#duel');
+  if (phase !== 'duel' || !d.classList.contains('ask')) return;
+  d.className = 'done ' + (w === 0 ? 'winA' : w === 1 ? 'winB' : 'none');
+  $('#stamp').textContent = w < 0 ? 'ไม่มีใครตอบถูก' : `ผู้ท้าชิง ${w + 1} ตอบถูก`;
+  if (w >= 0) {
+    fanfare();
+    confetti($('#dConf'), () => d.classList.contains('done'), w === 0 ? 0.2 : 0.8);
+  } else beep(196, .35, 'sawtooth', .05);
+}
+function endDuel(next) {
+  clearTimeout(duelTimer);
+  $('#duel').className = 'hidden';
+  round.forEach(p => { faces[p.i].picked = true; addHistory(p.url); });
+  cancelRound();
+  if (next) spin(true); else backToLive();
+}
+function whoosh() {
+  if (!S.sound) return; ac ??= new AudioContext();
+  const len = ac.sampleRate * .7, buf = ac.createBuffer(1, len, ac.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime;
+  bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(3000, t + .6);
+  g.gain.value = .35; src.buffer = buf; src.connect(bp).connect(g).connect(ac.destination); src.start();
+}
+function boom() {
+  if (!S.sound) return; ac ??= new AudioContext();
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(38, t + .5);
+  g.gain.setValueAtTime(.6, t); g.gain.exponentialRampToValueAtTime(.001, t + .7);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .75);
+  beep(90, .3, 'square', .08);
+}
+$('#duel').addEventListener('click', e => { if ($('#duel').classList.contains('intro')) askQuestion(); });
+document.querySelectorAll('#duel .ok').forEach(b => b.onclick = () => judge(+b.dataset.w));
+$('#dNone').onclick = () => judge(-1);
+$('#dNewQ').onclick = () => setDuelQ(pickQuestion());
+$('#dExit').onclick = () => { $('#duel').className = 'hidden'; cancelRound(); backToLive(); };
+$('#dNext').onclick = () => endDuel(true);
+$('#dBack').onclick = () => endDuel(false);
+$('#swap').onclick = swapPick;
+
 function showWinner(i) {
   const f = faces[i]; f.picked = true;
   const url = cropFace(f);
   $('#winFace').src = url;
+  cardMode('ผู้ถูกเลือก', 'ตาคุณแล้ว', 'สุ่มคนต่อไป <kbd>N</kbd>', false);
   const q = S.showQ ? pickQuestion() : '';
   $('#qBox').style.display = q ? '' : 'none';
   $('#qText').textContent = q;
-  const img = document.createElement('img'); img.src = url; img.title = new Date().toLocaleTimeString('th-TH');
-  img.onclick = () => { $('#winFace').src = url; $('#qText').textContent = pickQuestion(); $('#qBox').style.display = S.showQ ? '' : 'none'; $('#win').classList.remove('hidden'); };
-  $('#history .lbl').after(img);
+  addHistory(url);
   $('#win').classList.remove('hidden');
   setStatus('เลือกได้แล้ว');
   fanfare(); confetti();
 }
 function hideWinner() { $('#win').classList.add('hidden'); }
-function backToLive() { hideWinner(); mode = 'live'; hi = -1; faces = []; $('#tip').style.display = 'none'; }
+function backToLive() { hideWinner(); cancelRound(); mode = 'live'; hi = -1; faces = []; $('#tip').style.display = 'none'; }
 
 /* ---------- confetti ---------- */
-function confetti() {
-  const c = $('#confetti'), g = c.getContext('2d');
+function confetti(c = $('#confetti'), alive = () => !$('#win').classList.contains('hidden'), ox = 0.5) {
+  const g = c.getContext('2d');
   c.width = innerWidth; c.height = innerHeight;
   const cols = ['#c8462b', '#f4efe6', '#e9b949', '#2f6f6a', '#24211c'];
-  const ps = Array.from({length: 110}, () => ({x: c.width / 2, y: c.height * 0.4, vx: (Math.random() - .5) * 22,
+  const ps = Array.from({length: 110}, () => ({x: c.width * ox, y: c.height * 0.4, vx: (Math.random() - .5) * 22,
     vy: -Math.random() * 20 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .4, col: cols[Math.random() * 5 | 0]}));
   const end = performance.now() + 3000;
   (function step(now) {
     g.clearRect(0, 0, c.width, c.height);
-    if (now > end || $('#win').classList.contains('hidden')) return;
+    if (now > end || !alive()) return;
     for (const p of ps) {
       p.vy += 0.5; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va;
       g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.col; g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); g.restore();
@@ -632,8 +835,8 @@ view.addEventListener('click', e => {
 
 /* ---------- buttons & keys ---------- */
 spinBtn.onclick = () => spin(true);
-$('#again').onclick = () => spin(false);
-$('#back').onclick = backToLive;
+$('#again').onclick = () => phase === 'pick' ? confirmPick() : spin(false);
+$('#back').onclick = () => backToLive();
 $('#newQ').onclick = () => $('#qText').textContent = pickQuestion();
 $('#mirror').onclick = () => { S.mirror = !S.mirror; save(); $('#mirror').classList.toggle('on', S.mirror); };
 $('#mirror').classList.toggle('on', S.mirror);
@@ -643,10 +846,28 @@ $('#setBtn').onclick = () => $('#settings').showModal();
 
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase(), d = $('#duel');
+  if (phase === 'duel') {
+    e.preventDefault();
+    if (d.classList.contains('intro')) { if (k === 'enter' || e.code === 'Space') askQuestion(); else if (k === 'escape') $('#dExit').click(); }
+    else if (d.classList.contains('ask')) {
+      if (k === '1') judge(0); else if (k === '2') judge(1); else if (k === '0') judge(-1);
+      else if (k === 'q') setDuelQ(pickQuestion()); else if (k === 'escape') $('#dExit').click();
+    }
+    else if (d.classList.contains('done')) { if (e.code === 'Space' || k === 'enter') endDuel(true); else if (k === 'escape') endDuel(false); }
+    return;
+  }
+  if (phase === 'pick') {
+    if (k === 'enter') { e.preventDefault(); confirmPick(); }
+    else if (k === 's') swapPick();
+    else if (k === 'escape') backToLive();
+    else if (e.code === 'Space') { e.preventDefault(); spin(true); }
+    return;
+  }
   if (e.code === 'Space') { e.preventDefault(); spin(true); }
-  else if (e.key === 'n' || e.key === 'N' || e.key === 'Enter') { e.preventDefault(); spin(false); }
-  else if (e.key === 'q' || e.key === 'Q') { if (!$('#win').classList.contains('hidden')) $('#qText').textContent = pickQuestion(); }
-  else if (e.key === 'Escape') backToLive();
+  else if (k === 'n' || k === 'enter') { e.preventDefault(); spin(false); }
+  else if (k === 'q') { if (!$('#win').classList.contains('hidden')) $('#qText').textContent = pickQuestion(); }
+  else if (k === 'escape') backToLive();
 });
 
 /* ---------- settings ---------- */
@@ -666,6 +887,7 @@ bind('#sGrid', 'grid', 'num');
 bind('#sConf', 'minConf', 'num', '#sConfV');
 bind('#sDur', 'duration', 'num', '#sDurV');
 bind('#sNoRep', 'noRepeat', 'check');
+bind('#sDuel', 'duel', 'check');
 bind('#sSound', 'sound', 'check');
 $('#clearHist').onclick = () => document.querySelectorAll('#history img').forEach(i => i.remove());
 
