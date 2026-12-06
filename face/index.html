@@ -96,11 +96,23 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 #duel .p{position:absolute;top:50%;display:flex;flex-direction:column;align-items:center;gap:14px;transition:all .7s cubic-bezier(.2,.8,.2,1)}
 #duel .p.L{left:7vw;transform:translateY(-52%)}
 #duel .p.R{right:7vw;transform:translateY(-52%)}
-#duel .frame{width:min(32vw,58vh);aspect-ratio:1;border:6px solid var(--paper);border-radius:10px;overflow:hidden;background:#222;
-  box-shadow:14px 14px 0 rgba(0,0,0,.35);transition:all .7s cubic-bezier(.2,.8,.2,1)}
-#duel .L .frame{rotate:-4deg}
-#duel .R .frame{rotate:4deg}
-#duel .frame img{width:100%;height:100%;object-fit:cover;display:block}
+#duel .fighter{height:min(68vh,44vw);aspect-ratio:200/300;transition:height .7s cubic-bezier(.2,.8,.2,1),filter .5s,opacity .5s}
+#duel .fighter svg{width:100%;height:100%;overflow:visible;display:block}
+#duel .fighter .bodyg{animation:bob .45s ease-in-out infinite alternate}
+#duel .fighter .headg{animation:bob .45s .06s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(6px)}}
+#duel .fighter .pose{display:none}
+#duel .fighter .guard{display:inline}
+#duel .fighter .armF{animation:jab 1.7s infinite}
+#duel .R .fighter .armF{animation-delay:.85s}
+@keyframes jab{0%,66%,100%{transform:none}74%{transform:translate(28px,-4px)}84%{transform:none}}
+#duel .fighter.win .guard,#duel .fighter.lose .guard{display:none}
+#duel .fighter.win .up,#duel .fighter.lose .down{display:inline}
+#duel .fighter.win svg{animation:jump .42s ease-in-out infinite alternate}
+@keyframes jump{from{transform:translateY(0)}to{transform:translateY(-7%)}}
+#duel .fighter.lose{filter:grayscale(1);opacity:.5}
+#duel .fighter.lose .bodyg,#duel .fighter.lose .headg{animation:none}
+#duel .fighter.lose .headg{transform:translate(6px,16px) rotate(12deg);transform-box:view-box;transform-origin:100px 110px}
 #duel.intro .p.L{animation:pinL .6s .15s cubic-bezier(.2,1.25,.3,1) both}
 #duel.intro .p.R{animation:pinR .6s .15s cubic-bezier(.2,1.25,.3,1) both}
 @keyframes pinL{from{translate:-70vw 0}}
@@ -139,7 +151,7 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 #duel.ask .p,#duel.done .p{top:auto;bottom:90px;transform:none}
 #duel.ask .p.L,#duel.done .p.L{left:4vw}
 #duel.ask .p.R,#duel.done .p.R{right:4vw}
-#duel.ask .frame,#duel.done .frame{width:min(17vw,27vh)}
+#duel.ask .fighter,#duel.done .fighter{height:min(46vh,30vw)}
 #duel.ask .q,#duel.done .q{opacity:1}
 #duel.ask .ok{opacity:1;pointer-events:auto}
 #duel.ask .bar{opacity:1;pointer-events:auto}
@@ -152,8 +164,8 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 #duel.none .stamp{background:#4a4640;rotate:-2deg}
 #duel.done .q{opacity:.35}
 #duel.done .resbar{opacity:1;pointer-events:auto}
-#duel.winA .p.L .frame,#duel.winB .p.R .frame{width:min(22vw,36vh);border-color:#e9b949;box-shadow:0 0 0 6px var(--acc),14px 14px 0 rgba(0,0,0,.35)}
-#duel.winA .p.R,#duel.winB .p.L,#duel.none .p{filter:grayscale(1);opacity:.45}
+#duel.winA .p.L .fighter,#duel.winB .p.R .fighter{height:min(54vh,34vw)}
+#duel.winA .p.R .who,#duel.winB .p.L .who,#duel.none .who{opacity:.45}
 #dConf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 
 /* dialogs */
@@ -241,8 +253,8 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <div class="bg bgL"></div><div class="bg bgR"></div>
   <div class="speed"></div>
   <div class="q"><div class="ql">คำถาม</div><div id="dQ"></div></div>
-  <div class="p L"><div class="frame"><img id="dA" alt=""></div><div class="who">ผู้ท้าชิง 1</div><button class="ok" data-w="0">ตอบถูก <kbd>1</kbd></button></div>
-  <div class="p R"><div class="frame"><img id="dB" alt=""></div><div class="who">ผู้ท้าชิง 2</div><button class="ok" data-w="1">ตอบถูก <kbd>2</kbd></button></div>
+  <div class="p L"><div class="fighter" id="fA"></div><div class="who">ผู้ท้าชิง 1</div><button class="ok" data-w="0">ตอบถูก <kbd>1</kbd></button></div>
+  <div class="p R"><div class="fighter" id="fB"></div><div class="who">ผู้ท้าชิง 2</div><button class="ok" data-w="1">ตอบถูก <kbd>2</kbd></button></div>
   <div class="vs">VS</div>
   <div class="stamp" id="stamp">ถูกต้อง</div>
   <div class="skip">คลิกหรือกด Enter เพื่อขึ้นคำถาม</div>
@@ -668,6 +680,48 @@ function cropFace(f) {
   g.drawImage(snap, cx - size / 2, cy - size / 2, size, size, 0, 0, 480, 480);
   return c.toDataURL('image/jpeg', 0.9);
 }
+// oval cut-out of the head (with some hair) on a transparent background
+function cropHead(f) {
+  const W = 240, H = 280, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const cw = f.w * 1.55, ch = cw * H / W, cx = f.x + f.w / 2, cy = f.y + f.h / 2 - f.h * 0.12;
+  g.beginPath(); g.ellipse(W / 2, H / 2, W / 2 - 2, H / 2 - 2, 0, 0, Math.PI * 2); g.clip();
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(snap, cx - cw / 2, cy - ch / 2, cw, ch, 0, 0, W, H);
+  return c.toDataURL('image/png');
+}
+// a cartoon boxer; side 'L' faces right, 'R' is mirrored (the face itself is never mirrored)
+function fighterSVG(head, side) {
+  const t = side === 'L' ? {band: '#c8462b', shorts: '#8f2f1b', glove: '#e9b949', num: '1'}
+                         : {band: '#2f6f6a', shorts: '#1f4c48', glove: '#c8462b', num: '2'};
+  const skin = '#d7a17c', ink = '#24211c', shirt = '#f4efe6';
+  const arm = (d, w = 15) => `<path d="${d}" fill="none" stroke="${skin}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const glove = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${t.glove}" stroke="${ink}" stroke-opacity=".22" stroke-width="3"/>`;
+  const flip = side === 'R' ? ' transform="matrix(-1 0 0 1 200 0)"' : '';
+  return `<svg viewBox="0 0 200 300">
+  <ellipse cx="100" cy="292" rx="62" ry="8" fill="rgba(0,0,0,.28)"/>
+  <g${flip}><g class="bodyg">
+    ${arm('M84 226 L68 280', 22)}${arm('M114 226 L132 280', 22)}
+    <ellipse cx="64" cy="285" rx="18" ry="8" fill="${ink}"/><ellipse cx="137" cy="285" rx="18" ry="8" fill="${ink}"/>
+    <rect x="66" y="196" width="70" height="44" rx="12" fill="${t.shorts}"/>
+    <rect x="66" y="198" width="70" height="8" fill="${t.band}"/>
+    <rect x="90" y="100" width="20" height="22" rx="5" fill="${skin}"/>
+    <rect x="64" y="116" width="74" height="88" rx="26" fill="${shirt}"/>
+    <rect x="64" y="146" width="74" height="12" fill="${t.band}"/>
+    <text x="101" y="190"${side === 'R' ? ' transform="matrix(-1 0 0 1 202 0)"' : ''} text-anchor="middle" font-family="Kanit,sans-serif" font-weight="600" font-size="24" fill="${t.band}">${t.num}</text>
+    <g class="pose guard">
+      <g>${arm('M74 132 Q68 174 104 160')}${glove(116, 152, 19)}</g>
+      <g class="armF">${arm('M128 130 Q152 172 160 138', 16)}${glove(166, 128, 20)}</g>
+    </g>
+    <g class="pose up">${arm('M70 132 L46 96 L36 60')}${glove(34, 50, 19)}${arm('M130 130 L156 96 L166 62', 16)}${glove(168, 50, 20)}</g>
+    <g class="pose down">${arm('M72 132 L64 176 L68 204')}${glove(68, 212, 16)}${arm('M130 132 L140 176 L136 204', 16)}${glove(136, 212, 17)}</g>
+  </g></g>
+  <g class="headg">
+    <image href="${head}" x="52" y="0" width="96" height="112"/>
+    <ellipse cx="100" cy="56" rx="47" ry="55" fill="none" stroke="${shirt}" stroke-width="4"/>
+  </g>
+</svg>`;
+}
 function pickQuestion() {
   const qs = S.questions.split('\n').map(s => s.trim()).filter(Boolean);
   if (!qs.length) return '';
@@ -686,7 +740,7 @@ function addHistory(url) {
 /* ---------- duel: pick two, VS, question, teacher judges ---------- */
 let round = [], curPick = null, phase = 'idle', duelTimer = 0;
 function showPick(i) {
-  curPick = {i, url: cropFace(faces[i])};
+  curPick = {i, url: cropFace(faces[i]), head: cropHead(faces[i])};
   phase = 'pick';
   const n = round.length + 1;
   $('#winFace').src = curPick.url;
@@ -713,7 +767,8 @@ function cancelRound() {
 function startDuel() {
   phase = 'duel';
   const d = $('#duel');
-  $('#dA').src = round[0].url; $('#dB').src = round[1].url;
+  $('#fA').className = $('#fB').className = 'fighter';
+  $('#fA').innerHTML = fighterSVG(round[0].head, 'L'); $('#fB').innerHTML = fighterSVG(round[1].head, 'R');
   d.className = ''; void d.offsetWidth; d.className = 'intro';
   whoosh(); setTimeout(boom, 1000);
   setStatus('ดวลกัน!');
@@ -739,6 +794,8 @@ function judge(w) {
   const d = $('#duel');
   if (phase !== 'duel' || !d.classList.contains('ask')) return;
   d.className = 'done ' + (w === 0 ? 'winA' : w === 1 ? 'winB' : 'none');
+  $('#fA').className = 'fighter ' + (w === 0 ? 'win' : 'lose');
+  $('#fB').className = 'fighter ' + (w === 1 ? 'win' : 'lose');
   $('#stamp').textContent = w < 0 ? 'ไม่มีใครตอบถูก' : `ผู้ท้าชิง ${w + 1} ตอบถูก`;
   if (w >= 0) {
     fanfare();
