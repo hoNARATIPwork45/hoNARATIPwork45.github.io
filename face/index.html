@@ -209,7 +209,7 @@ const aiReady = (async () => {
   catch { detector = await FaceDetector.createFromOptions(vision, opts('CPU')); }
 })().catch(e => { setStatus('โหลด AI ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตครั้งแรก): ' + e.message); throw e; });
 
-const LEVELS = {1:[1,2], 2:[1,2,3], 3:[1,2,3,4,5]};
+const LEVELS = {1:[1,2,3], 2:[1,2,3,4,6], 3:[1,2,3,4,6,8]};
 
 // Detect on overlapping tiles at several scales so small (far-away) faces are found too
 async function detectFaces(src, levels) {
@@ -413,7 +413,7 @@ setInterval(async () => {
   try {
     const [w, h] = srcSize();
     snap.width = w; snap.height = h; drawSource(sctx, w, h);
-    liveFaces = await detectFaces(snap, [1, 2]);
+    liveFaces = await detectFaces(snap, [1, 3, 5]);
     if (mode === 'live' && !busy) statusEl.dataset.live = liveFaces.length;
     $('#spin').title = `ตอนนี้เห็นประมาณ ${liveFaces.length} หน้า`;
   } finally { liveBusy = false; }
