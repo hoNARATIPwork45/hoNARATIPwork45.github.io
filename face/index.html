@@ -4,165 +4,215 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>สุ่มหน้า! — AI Face Picker</title>
+<title>สุ่มหน้า</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-:root{--bg:#0f1020;--panel:#1a1c33;--panel2:#262a4d;--acc:#ffcc00;--acc2:#ff4d8d;--txt:#f3f3ff;--mut:#9aa0c8}
+:root{
+  --paper:#f4efe6; --paper2:#ebe4d7; --line:#d9cfbe; --ink:#24211c; --mut:#7b7367;
+  --stage:#191714; --acc:#c8462b; --acc-ink:#fff7ef;
+  --serif:"Noto Serif Thai",Georgia,serif; --sans:"IBM Plex Sans Thai",system-ui,sans-serif;
+}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:Sarabun,system-ui,sans-serif}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--ink);font-family:var(--sans);font-size:15px}
 body{display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;gap:8px;align-items:center;padding:8px 14px;background:var(--panel);flex-wrap:wrap}
-h1{font-family:Mitr;font-size:22px;margin:0 10px 0 0;color:var(--acc);white-space:nowrap}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 select,button,input,textarea{font:inherit;color:inherit}
-select{background:var(--panel2);border:1px solid #3a3e6a;border-radius:8px;padding:6px 8px;max-width:300px}
-.btn{background:var(--panel2);border:none;border-radius:10px;padding:7px 13px;cursor:pointer;white-space:nowrap}
-.btn:hover{filter:brightness(1.25)}
-.btn.on{background:#4b3fa0}
+
+header{display:flex;gap:6px;align-items:center;padding:10px 16px;background:var(--paper);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:14px}
+.brand b{font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:.01em}
+.tag{font-size:11.5px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 9px;white-space:nowrap}
+select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:260px;height:36px}
+.btn{display:inline-flex;align-items:center;gap:7px;height:36px;background:transparent;border:1px solid transparent;border-radius:8px;padding:0 11px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.btn:hover{background:var(--paper2)}
+.btn.icon{width:36px;padding:0;justify-content:center}
+.btn.on{background:var(--ink);color:var(--paper)}
+.btn.line{border-color:var(--line);background:#fffaf2}
+.btn.line:hover{border-color:var(--ink)}
+.sep{width:1px;height:22px;background:var(--line);margin:0 6px}
 .spacer{flex:1}
+
 #stage{flex:1;position:relative;min-height:0}
 #view{width:100%;height:100%;object-fit:contain;display:block;cursor:crosshair}
-#status{position:absolute;top:12px;left:12px;background:#000b;padding:7px 14px;border-radius:20px;font-size:16px;max-width:80%}
-#tip{position:absolute;top:12px;right:12px;background:#000b;padding:7px 14px;border-radius:20px;font-size:13px;color:var(--mut);display:none}
-#spin{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-family:Mitr;font-size:30px;padding:12px 50px;border-radius:50px;border:none;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1030;font-weight:600;cursor:pointer;box-shadow:0 8px 30px #ff4d8d66;transition:transform .15s}
-#spin:hover{transform:translateX(-50%) scale(1.05)}
-#spin:disabled{opacity:.5;cursor:wait}
-#history{height:84px;background:var(--panel);display:flex;gap:8px;padding:7px 12px;overflow-x:auto;align-items:center;flex-shrink:0}
-#history .lbl{color:var(--mut);font-size:13px;white-space:nowrap}
-#history img{height:68px;width:68px;object-fit:cover;border-radius:12px;border:2px solid #555;flex-shrink:0;cursor:pointer}
-#history img:hover{border-color:var(--acc)}
-/* winner */
-#win{position:fixed;inset:0;background:#05061ae6;display:flex;align-items:center;justify-content:center;z-index:10}
+.chip{position:absolute;top:14px;background:rgba(25,23,20,.72);color:#efe8dc;padding:6px 12px;border-radius:8px;font-size:13.5px;backdrop-filter:blur(4px)}
+#status{left:14px;max-width:70%}
+#tip{right:14px;color:#bdb3a3;display:none}
+#spin{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;
+  font-family:var(--serif);font-weight:700;font-size:24px;padding:12px 26px 12px 32px;border-radius:12px;border:none;
+  background:var(--acc);color:var(--acc-ink);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35);transition:transform .12s,background .12s}
+#spin:hover{background:#b23c23}
+#spin:active{transform:translateX(-50%) translateY(1px)}
+#spin:disabled{opacity:.55;cursor:wait}
+#spin kbd{background:rgba(255,255,255,.16);color:var(--acc-ink);border:0}
+
+#history{height:76px;background:var(--paper);border-top:1px solid var(--line);display:flex;gap:8px;padding:10px 16px;overflow-x:auto;align-items:center;flex-shrink:0}
+#history .lbl{color:var(--mut);font-size:13px;white-space:nowrap;margin-right:6px}
+#history img{height:54px;width:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex-shrink:0;cursor:pointer}
+#history img:hover{outline:2px solid var(--acc);outline-offset:1px}
+
+/* chosen person */
+#win{position:fixed;inset:0;background:rgba(20,18,15,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:10;padding:20px}
 #win.hidden{display:none}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.card{position:relative;display:flex;gap:40px;align-items:center;padding:30px;max-width:95vw;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
-#winFace{width:min(42vw,62vh);height:min(42vw,62vh);object-fit:cover;border-radius:28px;border:8px solid var(--acc);box-shadow:0 0 0 8px var(--acc2),0 0 80px #ffcc0088}
-.right{max-width:44vw;min-width:300px}
-.title{font-family:Mitr;font-size:clamp(34px,5vw,64px);color:var(--acc);margin-bottom:18px;line-height:1.1}
-#qBox{background:var(--panel);border-radius:20px;padding:20px 24px;margin-bottom:22px;border-left:8px solid var(--acc2)}
-#qBox .ql{color:var(--mut);font-size:15px;margin-bottom:6px}
-#qText{font-family:Mitr;font-size:clamp(22px,2.6vw,38px);line-height:1.35}
-#qBox .btn{margin-top:12px;font-size:14px}
-.actions{display:flex;gap:12px;flex-wrap:wrap}
-.actions .btn{font-size:18px;padding:12px 20px}
-.actions .primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#1a1030;font-weight:600}
+.card{position:relative;display:flex;gap:36px;align-items:stretch;background:var(--paper);border-radius:18px;padding:26px;max-width:min(1100px,96vw);box-shadow:0 30px 80px rgba(0,0,0,.45);animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+#winFace{width:min(38vw,58vh);height:min(38vw,58vh);object-fit:cover;border-radius:12px;display:block;background:#222}
+.right{display:flex;flex-direction:column;min-width:300px;max-width:460px;padding:6px 0}
+.eyebrow{font-size:13px;color:var(--mut);letter-spacing:.04em}
+.title{font-family:var(--serif);font-weight:700;font-size:clamp(34px,4.2vw,56px);line-height:1.15;margin:4px 0 22px}
+#qBox{border-top:1px solid var(--line);padding-top:16px;margin-bottom:auto}
+#qBox .ql{font-size:13px;color:var(--mut);margin-bottom:6px}
+#qText{font-family:var(--serif);font-weight:500;font-size:clamp(21px,2.3vw,32px);line-height:1.45}
+.link{background:none;border:none;padding:0;margin-top:12px;color:var(--acc);cursor:pointer;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.link:hover{text-decoration:underline}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.actions .btn{height:46px;padding:0 18px;font-size:16px}
+.actions .primary{background:var(--ink);color:var(--paper)}
+.actions .primary:hover{background:#000}
 @media (max-aspect-ratio:1/1){
-  .card{flex-direction:column;gap:20px;padding:16px}
-  #winFace{width:min(70vw,45vh);height:min(70vw,45vh)}
-  .right{max-width:90vw;min-width:0}
+  .card{flex-direction:column;gap:18px;padding:18px}
+  #winFace{width:min(80vw,42vh);height:min(80vw,42vh);margin:0 auto}
+  .right{max-width:none;min-width:0}
 }
+
 /* dialogs */
-dialog{background:var(--panel);color:var(--txt);border:none;border-radius:18px;padding:22px 26px;max-width:640px;width:92vw;box-shadow:0 20px 60px #000a}
-dialog::backdrop{background:#000a}
-dialog h2{font-family:Mitr;margin:0 0 12px;color:var(--acc)}
-dialog h3{font-family:Mitr;margin:16px 0 6px;font-size:17px}
-dialog p,dialog li{line-height:1.6;color:#dde}
-dialog label{display:block;margin:12px 0 4px}
-dialog textarea{width:100%;height:170px;background:var(--panel2);border:1px solid #3a3e6a;border-radius:10px;padding:10px}
-dialog input[type=range]{width:100%}
+dialog{background:var(--paper);color:var(--ink);border:none;border-radius:16px;padding:26px 28px;max-width:620px;width:92vw;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(20,18,15,.6)}
+dialog h2{font-family:var(--serif);font-weight:700;font-size:24px;margin:0 0 14px}
+dialog h3{font-size:15px;font-weight:600;margin:18px 0 4px}
+dialog p,dialog li{line-height:1.7}
+dialog ol,dialog ul{padding-left:20px;margin:6px 0}
+dialog label{display:block;margin:14px 0 6px;font-weight:500}
+dialog textarea{width:100%;height:160px;background:#fffaf2;border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.6}
+dialog select{width:100%;max-width:none}
+dialog input[type=range]{width:100%;accent-color:var(--acc)}
+dialog input[type=checkbox]{accent-color:var(--acc);width:16px;height:16px}
 .row{display:flex;gap:10px;align-items:center}
-.row label{margin:0}
-.muted{color:var(--mut);font-size:13px}
-kbd{background:#333a6a;border-radius:5px;padding:1px 7px;font-family:inherit}
+.row label{margin:0;font-weight:400}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+.muted{color:var(--mut);font-size:13.5px}
+kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;padding:4px 6px;border-radius:5px;border:1px solid var(--line);background:#fffaf2;color:var(--ink)}
+.code{font-family:var(--serif);font-weight:700;font-size:44px;letter-spacing:.18em;line-height:1.2;margin:2px 0 4px}
+#qr{background:#fff;padding:10px;border-radius:10px;border:1px solid var(--line)}
+#pState{display:flex;align-items:center;gap:8px;font-weight:500}
+#pState::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut)}
+#pState.ok::before{background:#3f8a4f}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9L20 8.5"/><path d="M20 3.5v5h-5"/></symbol>
+  <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7 4 17h5z"/><path d="M15 7l5 10h-5z"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="3.5" y="10" width="10.5" height="10.5" rx="1.5"/><path d="M9 4.5h3.5a6.5 6.5 0 0 1 6.5 6.5v1.5"/><path d="m16.5 10.5 2.5 2.5 2.5-2.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 15.5-4.5-4.5L7 19.5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.2h3"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c3.5 0 4.5 10 8 10H21"/><path d="M3 17h3.5c1.4 0 2.4-1.6 3.2-3.5M13.3 10.5C14.1 8.6 15.1 7 16.5 7H21"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/></symbol>
+</svg>
+
 <header>
-  <h1>🎯 สุ่มหน้า!</h1>
+  <div class="brand"><b>สุ่มหน้า</b><span class="tag">โปรเจคส่วนตัว</span></div>
   <select id="camSel" title="เลือกกล้อง"></select>
-  <button class="btn" id="refresh" title="ค้นหากล้องใหม่ (หลังเสียบมือถือ)">🔄</button>
-  <button class="btn" id="mirror">↔️ กลับซ้ายขวา</button>
-  <button class="btn" id="rotate" title="ถ้าภาพตะแคงหรือกลับหัว กดหมุนทีละ 90°">⤵️ หมุนภาพ</button>
-  <label class="btn" title="ไม่มีกล้อง? ใช้รูปถ่ายห้องเรียนแทน">🖼️ ใช้รูปภาพ<input type="file" id="file" accept="image/*" hidden></label>
-  <span style="font-size:12px;color:var(--mut);border:1px solid #3a3e6a;border-radius:20px;padding:3px 10px">🔒 โปรเจคส่วนตัว</span>
+  <button class="btn icon" id="refresh" title="ค้นหากล้องใหม่" aria-label="ค้นหากล้องใหม่"><svg class="i"><use href="#i-refresh"/></svg></button>
+  <span class="sep"></span>
+  <button class="btn icon" id="mirror" title="กลับซ้าย-ขวา" aria-label="กลับซ้าย-ขวา"><svg class="i"><use href="#i-mirror"/></svg></button>
+  <button class="btn icon" id="rotate" title="หมุนภาพ 90°" aria-label="หมุนภาพ 90°"><svg class="i"><use href="#i-rotate"/></svg></button>
+  <label class="btn icon" title="ใช้รูปภาพแทนกล้อง" aria-label="ใช้รูปภาพแทนกล้อง"><svg class="i"><use href="#i-image"/></svg><input type="file" id="file" accept="image/*" hidden></label>
   <div class="spacer"></div>
-  <button class="btn" id="phoneBtn" style="background:#4b3fa0">📱 ใช้กล้องมือถือ</button>
-  <button class="btn" id="helpBtn">❓ วิธีใช้</button>
-  <button class="btn" id="setBtn">⚙️ ตั้งค่า / คำถาม</button>
+  <button class="btn line" id="phoneBtn"><svg class="i"><use href="#i-phone"/></svg>เชื่อมกล้องมือถือ</button>
+  <button class="btn icon" id="helpBtn" title="วิธีใช้" aria-label="วิธีใช้"><svg class="i"><use href="#i-help"/></svg></button>
+  <button class="btn icon" id="setBtn" title="ตั้งค่าและคำถาม" aria-label="ตั้งค่าและคำถาม"><svg class="i"><use href="#i-sliders"/></svg></button>
 </header>
 
 <div id="stage">
   <canvas id="view"></canvas>
-  <div id="status">กำลังเริ่ม…</div>
-  <div id="tip">คลิกกรอบ = ไม่เอาคนนี้ · คลิกที่ว่าง = เพิ่มหน้าที่ AI หาไม่เจอ</div>
-  <button id="spin">🎲 สุ่มเลย!</button>
+  <div class="chip" id="status">กำลังเริ่ม…</div>
+  <div class="chip" id="tip">คลิกที่กรอบเพื่อตัดคนนั้นออก · คลิกที่ว่างเพื่อเพิ่มหน้าเอง</div>
+  <button id="spin"><svg class="i" style="width:22px;height:22px"><use href="#i-shuffle"/></svg>สุ่มคน<kbd>Space</kbd></button>
 </div>
 
-<footer id="history"><span class="lbl">คนที่ถูกสุ่มแล้ว →</span></footer>
+<footer id="history"><span class="lbl">ถูกเลือกแล้ว</span></footer>
 
 <div id="win" class="hidden">
   <canvas id="confetti"></canvas>
   <div class="card">
     <img id="winFace" alt="">
     <div class="right">
-      <div class="title">🎉 คนนี้เลย!</div>
-      <div id="qBox"><div class="ql">คำถาม</div><div id="qText"></div><button class="btn" id="newQ">🔄 เปลี่ยนคำถาม</button></div>
+      <div class="eyebrow">ผู้ถูกเลือก</div>
+      <div class="title">ตาคุณแล้ว</div>
+      <div id="qBox">
+        <div class="ql">คำถาม</div>
+        <div id="qText"></div>
+        <button class="link" id="newQ"><svg class="i" style="width:15px;height:15px"><use href="#i-refresh"/></svg>เปลี่ยนคำถาม <kbd>Q</kbd></button>
+      </div>
       <div class="actions">
-        <button class="btn primary" id="again">🎲 สุ่มคนต่อไป <kbd>N</kbd></button>
-        <button class="btn" id="back">📷 กลับกล้องสด <kbd>Esc</kbd></button>
+        <button class="btn primary" id="again">สุ่มคนต่อไป <kbd>N</kbd></button>
+        <button class="btn line" id="back">กลับไปที่กล้อง <kbd>Esc</kbd></button>
       </div>
     </div>
   </div>
 </div>
 
 <dialog id="phone">
-  <h2>📱 ใช้กล้องมือถือ (ไม่ต้องลงแอป)</h2>
-  <div class="row" style="gap:22px;align-items:flex-start;flex-wrap:wrap">
-    <div id="qr" style="background:#fff;padding:10px;border-radius:12px"></div>
+  <h2>เชื่อมกล้องมือถือ</h2>
+  <div class="row" style="gap:24px;align-items:flex-start;flex-wrap:wrap">
+    <div id="qr"></div>
     <div style="flex:1;min-width:220px">
-      <ol style="margin-top:0;padding-left:20px">
-        <li>เปิดกล้องมือถือ สแกน QR นี้</li>
-        <li>กด “อนุญาต” ให้ใช้กล้อง</li>
+      <ol style="margin-top:0">
+        <li>สแกน QR ด้วยกล้องมือถือ</li>
+        <li>อนุญาตให้ใช้กล้อง</li>
         <li>วางมือถือหันกล้องหลังไปทางนักเรียน</li>
       </ol>
-      <div class="muted">หรือเข้าลิงก์เองแล้วใส่รหัส</div>
-      <div style="font-family:Mitr;font-size:44px;letter-spacing:.2em;color:var(--acc)" id="pCode">----</div>
+      <div class="muted" style="margin-top:12px">หรือเปิดลิงก์เองแล้วใส่รหัส</div>
+      <div class="code" id="pCode">----</div>
       <div class="muted" id="pLink" style="word-break:break-all"></div>
     </div>
   </div>
-  <p id="pState" style="font-weight:600">กำลังเตรียม…</p>
-  <p class="muted">มือถือกับคอมต้องต่อเน็ตทั้งคู่ · ถ้าใช้ Wi-Fi วงเดียวกัน ภาพจะส่งตรงหากันในห้อง ไม่เปลืองเน็ต · รหัสนี้ใช้ซ้ำได้ทุกคาบ (บุ๊กมาร์กลิงก์ในมือถือไว้ได้เลย)</p>
-  <div class="row" style="justify-content:flex-end"><button class="btn" onclick="this.closest('dialog').close()">ปิด</button></div>
+  <p id="pState">กำลังเตรียม…</p>
+  <p class="muted">ไม่ต้องลงแอป · มือถือและคอมต้องต่อเน็ตทั้งคู่ ถ้าอยู่ Wi-Fi วงเดียวกัน ภาพจะส่งตรงหากันในห้อง · รหัสนี้ใช้ซ้ำได้ทุกคาบ บุ๊กมาร์กลิงก์ในมือถือไว้ได้</p>
+  <div class="foot"><button class="btn line" onclick="this.closest('dialog').close()">ปิด</button></div>
 </dialog>
 
 <dialog id="help">
-  <h2>❓ วิธีใช้</h2>
-  <h3>ใช้กล้องมือถือ</h3>
-  <p>กด <b>📱 ใช้กล้องมือถือ</b> แล้วสแกน QR ด้วยมือถือ — ไม่ต้องลงแอป ไม่ต้องเสียบสาย (เสียบสายชาร์จไว้ก็ดี แบตจะได้ไม่หมด)</p>
-  <h3>เคล็ดลับให้ AI เจอทุกคน</h3>
+  <h2>วิธีใช้</h2>
+  <h3>ต่อกล้องมือถือ</h3>
+  <p>กด “เชื่อมกล้องมือถือ” แล้วสแกน QR ไม่ต้องลงแอป เสียบสายชาร์จมือถือไว้ระหว่างใช้ด้วยก็ดี</p>
+  <h3>ให้เจอหน้าครบทุกคน</h3>
   <ul>
-    <li>ตั้งมือถือสูงหน้าห้อง ใช้กล้องหลัง แสงสว่างพอ ให้นักเรียนหันหน้ามา</li>
-    <li>ถ้าแถวหลังไม่ติด → ⚙️ ตั้งค่า → ความละเอียดการค้นหา = <b>สูง</b></li>
-    <li>หลังกดสุ่ม: คลิกที่กรอบเพื่อตัดคนนั้นออก (เช่น ครู) · คลิกที่ว่างเพื่อเพิ่มหน้าเอง</li>
+    <li>ตั้งมือถือสูงหน้าห้อง ใช้กล้องหลัง แสงพอ ให้นักเรียนหันหน้ามา</li>
+    <li>ถ้าแถวหลังไม่ติด ไปที่ตั้งค่า แล้วเลือกการค้นหาแบบ “ละเอียด”</li>
+    <li>หลังกดสุ่ม คลิกที่กรอบเพื่อตัดคนนั้นออก (เช่น ครู) หรือคลิกที่ว่างเพื่อเพิ่มหน้าเอง</li>
   </ul>
-  <p class="muted">ปุ่มลัด: <kbd>Space</kbd> ถ่ายใหม่+สุ่ม · <kbd>N</kbd> สุ่มคนต่อไปจากภาพเดิม (ไม่ซ้ำ) · <kbd>Q</kbd> เปลี่ยนคำถาม · <kbd>Esc</kbd> กลับกล้องสด<br>
-  🔒 ภาพทั้งหมดประมวลผลในเครื่องนี้เท่านั้น ไม่มีการอัปโหลด</p>
-  <div class="row" style="justify-content:flex-end"><button class="btn" onclick="this.closest('dialog').close()">ปิด</button></div>
+  <h3>ปุ่มลัด</h3>
+  <p><kbd>Space</kbd> ถ่ายใหม่แล้วสุ่ม &nbsp; <kbd>N</kbd> สุ่มคนต่อไปจากภาพเดิม &nbsp; <kbd>Q</kbd> เปลี่ยนคำถาม &nbsp; <kbd>Esc</kbd> กลับไปที่กล้อง</p>
+  <p class="muted">ภาพประมวลผลในเครื่องนี้เท่านั้น ไม่มีการอัปโหลด</p>
+  <div class="foot"><button class="btn line" onclick="this.closest('dialog').close()">ปิด</button></div>
 </dialog>
 
 <dialog id="settings">
-  <h2>⚙️ ตั้งค่า</h2>
-  <label>คำถาม (บรรทัดละ 1 ข้อ — สุ่มมา 1 ข้อทุกครั้ง)</label>
+  <h2>ตั้งค่า</h2>
+  <label for="sQuestions">คำถาม <span class="muted">บรรทัดละหนึ่งข้อ สุ่มมาให้ครั้งละข้อ</span></label>
   <textarea id="sQuestions"></textarea>
-  <div class="row" style="margin-top:8px"><input type="checkbox" id="sShowQ"><label for="sShowQ">แสดงคำถามหลังสุ่มได้คน</label></div>
-  <label>ความละเอียดการค้นหาหน้า</label>
+  <div class="row" style="margin-top:10px"><input type="checkbox" id="sShowQ"><label for="sShowQ">แสดงคำถามหลังสุ่มได้คน</label></div>
+  <label for="sGrid">การค้นหาหน้า</label>
   <select id="sGrid">
-    <option value="1">เร็ว — ห้องเล็ก / คนอยู่ใกล้</option>
+    <option value="1">เร็ว — ห้องเล็ก คนอยู่ใกล้</option>
     <option value="2">ปกติ</option>
-    <option value="3">สูง — ห้องใหญ่ / แถวหลังไกล (ช้าขึ้นนิด)</option>
+    <option value="3">ละเอียด — ห้องใหญ่ แถวหลังไกล</option>
   </select>
-  <label>ความมั่นใจขั้นต่ำของ AI: <b id="sConfV"></b> <span class="muted">(ต่ำ = เจอง่ายขึ้นแต่อาจจับผิด)</span></label>
+  <label for="sConf">ความมั่นใจขั้นต่ำ <b id="sConfV"></b> <span class="muted">ต่ำลงจะเจอง่ายขึ้น แต่อาจจับผิด</span></label>
   <input type="range" id="sConf" min="0.3" max="0.9" step="0.05">
-  <label>เวลาหมุนสุ่ม: <b id="sDurV"></b> วินาที</label>
+  <label for="sDur">เวลาหมุนสุ่ม <b id="sDurV"></b> วินาที</label>
   <input type="range" id="sDur" min="1" max="10" step="0.5">
-  <div class="row" style="margin-top:12px"><input type="checkbox" id="sNoRep"><label for="sNoRep">“สุ่มคนต่อไป” ไม่ซ้ำคนที่ได้แล้วในภาพเดียวกัน</label></div>
+  <div class="row" style="margin-top:14px"><input type="checkbox" id="sNoRep"><label for="sNoRep">สุ่มคนต่อไปไม่ซ้ำคนเดิมในภาพเดียวกัน</label></div>
   <div class="row" style="margin-top:8px"><input type="checkbox" id="sSound"><label for="sSound">เปิดเสียง</label></div>
-  <div class="row" style="justify-content:space-between;margin-top:18px">
-    <button class="btn" id="clearHist">🗑️ ล้างประวัติคนที่ถูกสุ่ม</button>
-    <button class="btn" onclick="this.closest('dialog').close()">บันทึก & ปิด</button>
+  <div class="foot" style="justify-content:space-between">
+    <button class="btn" id="clearHist">ล้างรายชื่อที่ถูกเลือกแล้ว</button>
+    <button class="btn primary" style="background:var(--ink);color:var(--paper)" onclick="this.closest('dialog').close()">เสร็จ</button>
   </div>
 </dialog>
 
@@ -279,7 +329,7 @@ async function startCam(id) {
   try { stream = await navigator.mediaDevices.getUserMedia({video:c, audio:false}); }
   catch (e) {
     if (id) return startCam('');
-    setStatus('เปิดกล้องไม่ได้ (' + e.name + ') — อนุญาตกล้องในเบราว์เซอร์ หรือกด 🖼️ ใช้รูปภาพ');
+    setStatus('เปิดกล้องไม่ได้ (' + e.name + ') — อนุญาตกล้องในเบราว์เซอร์ หรือใช้รูปภาพแทน');
     return;
   }
   video.srcObject = stream; await video.play(); usingPhone = false;
@@ -288,7 +338,7 @@ async function startCam(id) {
   S.cam = tr.getSettings().deviceId || id; save();
   imageSource = null; backToLive();
   await listCams();
-  setStatus(`📷 ${tr.label || 'กล้อง'} · ${video.videoWidth}×${video.videoHeight}`);
+  setStatus(`กล้อง · ${tr.label || 'ในเครื่อง'} · ${video.videoWidth}×${video.videoHeight}`);
 }
 async function listCams() {
   const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
@@ -301,7 +351,7 @@ camSel.onchange = () => { if (camSel.value !== 'phone') startCam(camSel.value); 
 /* ---------- phone camera over the web (PeerJS) ---------- */
 const PREFIX = 'facepick-nr-';
 let host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot = 0;
-const pState = t => $('#pState').textContent = t;
+const pState = (t, ok) => { $('#pState').textContent = t; $('#pState').classList.toggle('ok', !!ok); };
 function newCode() { return localStorage.fpCode = String(1000 + Math.floor(Math.random() * 9000)); }
 function startHost() {
   if (host || !window.Peer) return;
@@ -311,12 +361,12 @@ function startHost() {
     const link = new URL('cam.html?c=' + code, location.href).href;
     $('#pCode').textContent = code; $('#pLink').textContent = link;
     $('#qr').innerHTML = ''; new QRCode($('#qr'), {text: link, width: 200, height: 200});
-    pState(location.protocol === 'https:' ? '⏳ รอมือถือเชื่อมต่อ…'
-      : '⚠️ ตอนนี้เปิดจากเครื่องนี้ (ไม่ใช่ https) มือถือจะเปิดลิงก์นี้ไม่ได้ — ต้องเปิดหน้านี้จากเว็บออนไลน์');
+    pState(location.protocol === 'https:' ? 'รอมือถือเชื่อมต่อ…'
+      : 'หน้านี้เปิดจากไฟล์ในเครื่อง มือถือจะเปิดลิงก์นี้ไม่ได้ ให้เปิดจากเว็บออนไลน์แทน');
   });
   host.on('error', e => {
     if (e.type === 'unavailable-id') { host.destroy(); host = null; newCode(); setTimeout(startHost, 300); }
-    else if (e.type === 'network' || e.type === 'server-error' || e.type === 'disconnected') pState('❌ เชื่อมเซิร์ฟเวอร์ไม่ได้ — เช็กอินเทอร์เน็ต');
+    else if (e.type === 'network' || e.type === 'server-error' || e.type === 'disconnected') pState('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต');
   });
   host.on('disconnected', () => { try { host.reconnect(); } catch {} });
   host.on('call', c => {
@@ -337,15 +387,15 @@ function usePhone(s, c) {
   stream?.getTracks().forEach(t => t.stop()); stream = null;
   usingPhone = true; imageSource = null;
   video.srcObject = s; video.play();
-  if (!camSel.querySelector('[value=phone]')) camSel.insertAdjacentHTML('afterbegin', '<option value="phone">📱 มือถือ (ผ่านเว็บ)</option>');
+  if (!camSel.querySelector('[value=phone]')) camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>');
   camSel.value = 'phone';
   backToLive(); $('#phone').close();
-  pState('✅ มือถือเชื่อมต่อแล้ว');
-  video.onloadedmetadata = () => setStatus(`📱 กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (aiOK ? ' · 🤖 AI พร้อม' : ''));
+  pState('มือถือเชื่อมต่อแล้ว', true);
+  video.onloadedmetadata = () => setStatus(`กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (aiOK ? ' · พร้อมสุ่ม' : ''));
   c.peerConnection.addEventListener('connectionstatechange', () => {
     const st = c.peerConnection.connectionState;
     if ((st === 'failed' || st === 'disconnected' || st === 'closed') && video.srcObject === s) {
-      setStatus('📱 มือถือหลุด — กด “เชื่อมต่อ” บนมือถืออีกครั้ง'); pState('⏳ รอมือถือเชื่อมต่อ…');
+      setStatus('มือถือหลุด กดเชื่อมต่อบนมือถืออีกครั้ง'); pState('รอมือถือเชื่อมต่อ…');
     }
   });
 }
@@ -364,7 +414,7 @@ navigator.mediaDevices?.addEventListener('devicechange', listCams);
 $('#file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const img = new Image();
-  img.onload = () => { imageSource = img; backToLive(); setStatus('🖼️ ใช้รูปภาพ: ' + f.name + ' — เลือกกล้องจากรายการเพื่อกลับไปใช้กล้อง'); };
+  img.onload = () => { imageSource = img; backToLive(); setStatus('ใช้รูปภาพ · ' + f.name); };
   img.src = URL.createObjectURL(f);
   e.target.value = '';
 };
@@ -388,26 +438,35 @@ function drawRot(c2d, src) {
 function drawSource(c2d) { drawRot(c2d, imageSource || video); }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
+// viewfinder-style corner marks around each face
+function corners(x, y, w, h, len) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
+  ctx.moveTo(x + w - len, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + len);
+  ctx.moveTo(x + w, y + h - len); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - len, y + h);
+  ctx.moveTo(x + len, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - len);
+  ctx.stroke();
+}
 function drawBoxes(list, full) {
-  const lw = Math.max(2, view.width / 450);
+  const lw = Math.max(2, view.width / 520);
   list.forEach((f, i) => {
-    const pad = f.w * 0.15, x = f.x - pad, y = f.y - pad * 1.4, w = f.w + pad * 2, h = f.h + pad * 2.2;
-    ctx.save();
-    if (!full) { ctx.strokeStyle = '#ffffff99'; ctx.lineWidth = lw; }
+    const pad = f.w * 0.18, x = f.x - pad, y = f.y - pad * 1.5, w = f.w + pad * 2, h = f.h + pad * 2.3;
+    const len = Math.min(w, h) * 0.26;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (!full) { ctx.strokeStyle = 'rgba(244,239,230,.55)'; ctx.lineWidth = lw; corners(x, y, w, h, len); }
     else if (i === hi) {
-      const blink = flashing ? (Math.sin(performance.now() / 70) > 0) : true;
-      ctx.strokeStyle = blink ? '#ffcc00' : '#ff4d8d'; ctx.lineWidth = lw * 3.5;
-      ctx.shadowColor = '#ffcc00'; ctx.shadowBlur = lw * 8;
+      const on = flashing ? Math.sin(performance.now() / 80) > 0 : true;
+      ctx.strokeStyle = on ? '#e0603f' : '#f4efe6'; ctx.lineWidth = lw * 3;
+      const g = w * 0.08; corners(x - g, y - g, w + g * 2, h + g * 2, len * 1.2);
     }
-    else if (f.excluded) { ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = lw; ctx.setLineDash([lw * 3, lw * 3]); }
-    else if (f.picked) { ctx.strokeStyle = '#8a8fb5'; ctx.lineWidth = lw; }
-    else { ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = lw * 1.3; }
-    roundRect(x, y, w, h, w * 0.18); ctx.stroke();
-    if (full && (f.excluded || f.picked) && i !== hi) {
-      ctx.setLineDash([]); ctx.font = `${Math.max(14, w * 0.35)}px sans-serif`; ctx.textAlign = 'center';
-      ctx.fillStyle = f.excluded ? '#ff5a5a' : '#c8ccee';
-      ctx.fillText(f.excluded ? '✕' : '✓', x + w / 2, y - lw * 2);
+    else if (f.excluded) {
+      ctx.strokeStyle = 'rgba(224,96,63,.85)'; ctx.lineWidth = lw; ctx.setLineDash([lw * 2.5, lw * 2.5]);
+      ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(x + w * .3, y + h * .3); ctx.lineTo(x + w * .7, y + h * .7);
+      ctx.moveTo(x + w * .7, y + h * .3); ctx.lineTo(x + w * .3, y + h * .7); ctx.stroke();
     }
+    else if (f.picked) { ctx.strokeStyle = 'rgba(150,142,130,.7)'; ctx.lineWidth = lw; corners(x, y, w, h, len * .7); }
+    else { ctx.strokeStyle = 'rgba(244,239,230,.95)'; ctx.lineWidth = lw * 1.4; corners(x, y, w, h, len); }
     ctx.restore();
   });
 }
@@ -423,7 +482,7 @@ function frame() {
     ctx.drawImage(snap, 0, 0);
     if (hi >= 0) {
       const f = faces[hi], cx = f.x + f.w / 2, cy = f.y + f.h / 2, r = Math.max(f.w, f.h) * 1.1;
-      ctx.save(); ctx.fillStyle = 'rgba(5,6,26,.62)'; ctx.beginPath();
+      ctx.save(); ctx.fillStyle = 'rgba(20,18,15,.6)'; ctx.beginPath();
       ctx.rect(0, 0, view.width, view.height); ctx.arc(cx, cy, r, 0, Math.PI * 2, true);
       ctx.fill('evenodd'); ctx.restore();
     }
@@ -472,17 +531,17 @@ async function spin(fresh) {
       if (!srcSize()[0]) { setStatus('ยังไม่มีภาพจากกล้อง'); return; }
       grab(await phoneStill()); mode = 'frozen'; hi = -1; faces = [];
       $('#tip').style.display = 'block';
-      setStatus('🔍 AI กำลังหาหน้า…');
+      setStatus('กำลังหาหน้า…');
       await aiReady;
       faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2]);
     }
     const pool = faces.map((_, i) => i).filter(i => !faces[i].excluded && !(S.noRepeat && faces[i].picked));
     if (!pool.length) {
-      setStatus(faces.length ? '✅ ทุกคนในภาพนี้ถูกสุ่มแล้ว — กด Space เพื่อถ่ายใหม่'
-        : '😅 ไม่เจอหน้าใครเลย — ขยับกล้อง/เพิ่มแสง หรือคลิกบนหน้าคนเพื่อเพิ่มเอง แล้วกด N');
+      setStatus(faces.length ? 'ทุกคนในภาพนี้ถูกเลือกแล้ว กด Space เพื่อถ่ายใหม่'
+        : 'ยังไม่เจอหน้าใคร ลองขยับกล้องหรือเพิ่มแสง หรือคลิกที่หน้าคนเพื่อเพิ่มเอง แล้วกด N');
       return;
     }
-    setStatus(`👀 เจอ ${pool.length} คน — กำลังสุ่ม…`);
+    setStatus(`เจอ ${pool.length} คน · กำลังสุ่ม…`);
     const target = pool[Math.floor(Math.random() * pool.length)];
     const total = S.duration * 1000;
     let t = 0, last = -1;
@@ -525,7 +584,7 @@ function showWinner(i) {
   img.onclick = () => { $('#winFace').src = url; $('#qText').textContent = pickQuestion(); $('#qBox').style.display = S.showQ ? '' : 'none'; $('#win').classList.remove('hidden'); };
   $('#history .lbl').after(img);
   $('#win').classList.remove('hidden');
-  setStatus('🎉 ได้แล้ว!');
+  setStatus('เลือกได้แล้ว');
   fanfare(); confetti();
 }
 function hideWinner() { $('#win').classList.add('hidden'); }
@@ -535,8 +594,8 @@ function backToLive() { hideWinner(); mode = 'live'; hi = -1; faces = []; $('#ti
 function confetti() {
   const c = $('#confetti'), g = c.getContext('2d');
   c.width = innerWidth; c.height = innerHeight;
-  const cols = ['#ffcc00', '#ff4d8d', '#4dd8ff', '#7cff6b', '#b18cff'];
-  const ps = Array.from({length: 180}, () => ({x: c.width / 2, y: c.height * 0.4, vx: (Math.random() - .5) * 22,
+  const cols = ['#c8462b', '#f4efe6', '#e9b949', '#2f6f6a', '#24211c'];
+  const ps = Array.from({length: 110}, () => ({x: c.width / 2, y: c.height * 0.4, vx: (Math.random() - .5) * 22,
     vy: -Math.random() * 20 - 4, r: Math.random() * 6 + 4, a: Math.random() * 6, va: (Math.random() - .5) * .4, col: cols[Math.random() * 5 | 0]}));
   const end = performance.now() + 3000;
   (function step(now) {
@@ -568,7 +627,7 @@ view.addEventListener('click', e => {
     faces.push({x: x - w / 2, y: y - w / 2, w, h: w, score: 1, manual: true});
   }
   const n = faces.filter(f => !f.excluded).length;
-  setStatus(`✏️ ตอนนี้มี ${n} คนในการสุ่ม — กด N เพื่อสุ่มจากภาพนี้`);
+  setStatus(`มี ${n} คนในการสุ่ม · กด N เพื่อสุ่มจากภาพนี้`);
 });
 
 /* ---------- buttons & keys ---------- */
@@ -614,7 +673,7 @@ $('#clearHist').onclick = () => document.querySelectorAll('#history img').forEac
 if (!navigator.mediaDevices?.getUserMedia) setStatus('เบราว์เซอร์นี้ใช้กล้องไม่ได้ — ลองเปิดด้วย Chrome หรือ Edge');
 else startCam(S.cam);
 startHost();   // always listen, so a bookmarked phone can reconnect any time
-aiReady.then(() => { if (mode === 'live' && !statusEl.textContent.startsWith('📷')) return; statusEl.textContent += ' · 🤖 AI พร้อม'; });
+aiReady.then(() => { if (mode === 'live' && /^กล้อง/.test(statusEl.textContent) && !statusEl.textContent.includes('พร้อมสุ่ม')) statusEl.textContent += ' · พร้อมสุ่ม'; });
 </script>
 </body>
 </html>

@@ -4,34 +4,40 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>สุ่มหน้า! — กล้องมือถือ</title>
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;600&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<title>สุ่มหน้า · กล้องมือถือ</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Noto+Serif+Thai:wght@700&display=swap" rel="stylesheet">
 <style>
+:root{--paper:#f4efe6;--line:#d9cfbe;--ink:#24211c;--mut:#7b7367;--acc:#c8462b}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:#f3f3ff;font-family:Sarabun,system-ui,sans-serif;overflow:hidden}
-video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-.bar{position:fixed;left:0;right:0;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
-.top{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#000c,#0000)}
-.bot{bottom:0;padding-bottom:max(16px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000c)}
-h1{font-family:Mitr;font-size:20px;margin:0;color:#ffcc00}
-#st{background:#000a;border-radius:20px;padding:6px 14px;font-size:15px}
-#st.ok{background:#1d7a3acc}
-#st.bad{background:#9a2b2bcc}
-input{font:inherit;font-family:Mitr;font-size:28px;width:5.2em;text-align:center;letter-spacing:.25em;border-radius:12px;border:none;padding:6px;background:#1a1c33;color:#fff}
-button{font:inherit;font-family:Mitr;font-size:18px;border:none;border-radius:14px;padding:12px 18px;background:#2d3160;color:#fff}
-.go{background:linear-gradient(135deg,#ffcc00,#ff4d8d);color:#1a1030;font-weight:600}
-.hint{width:100%;text-align:center;font-size:13px;color:#b8bce0}
+html,body{margin:0;height:100%;background:#191714;color:var(--ink);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#191714}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(rgba(25,23,20,.8),rgba(25,23,20,0))}
+.brand{font-family:"Noto Serif Thai",serif;font-weight:700;font-size:19px;color:var(--paper)}
+#st{display:flex;align-items:center;gap:7px;background:rgba(25,23,20,.75);color:#efe8dc;border-radius:8px;padding:6px 11px;font-size:13.5px}
+#st::before{content:"";width:8px;height:8px;border-radius:50%;background:#9c9387}
+#st.ok::before{background:#5fb06f}
+#st.bad::before{background:#e0603f}
+.sheet{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));background:var(--paper);border-radius:16px;
+  padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.sheet label{font-size:13px;color:var(--mut);width:100%}
+input{font:inherit;font-family:"Noto Serif Thai",serif;font-weight:700;font-size:22px;width:4.4em;flex:none;text-align:center;letter-spacing:.16em;
+  border-radius:10px;border:1px solid var(--line);padding:6px 4px;background:#fffaf2;color:var(--ink)}
+button{font:inherit;font-weight:500;font-size:16px;white-space:nowrap;border-radius:10px;padding:0 14px;height:50px;cursor:pointer;border:1px solid var(--line);background:#fffaf2;color:var(--ink)}
+.go{flex:1;background:var(--acc);border-color:var(--acc);color:#fff7ef}
+.hint{width:100%;font-size:12.5px;color:var(--mut);line-height:1.5}
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <video id="v" playsinline muted autoplay></video>
-<div class="bar top"><h1>📱 กล้องสุ่มหน้า!</h1><span id="st">กำลังเปิดกล้อง…</span></div>
-<div class="bar bot">
-  <span>รหัส</span><input id="code" inputmode="numeric" maxlength="4" placeholder="0000">
-  <button class="go" id="conn">🔗 เชื่อมต่อ</button>
-  <button id="flip">🔄 สลับกล้อง</button>
-  <div class="hint">🔒 โปรเจคส่วนตัว · วางมือถือหันกล้องหลังไปทางนักเรียน · เปิดหน้านี้ค้างไว้ จอจะไม่ดับเอง</div>
+<div class="top"><span class="brand">สุ่มหน้า</span><span id="st">กำลังเปิดกล้อง…</span></div>
+<div class="sheet">
+  <label for="code">รหัสจากจอคอม</label>
+  <input id="code" inputmode="numeric" maxlength="4" placeholder="0000">
+  <button class="go" id="conn">เชื่อมต่อ</button>
+  <button id="flip">สลับกล้อง</button>
+  <div class="hint">หันกล้องหลังไปทางนักเรียน แล้วเปิดหน้านี้ค้างไว้ จอจะไม่ดับเอง · โปรเจคส่วนตัว</div>
 </div>
 <script>
 const $ = s => document.querySelector(s);
@@ -78,14 +84,14 @@ function connect() {
   localStorage.fpCode = code;
   peer?.destroy(); say('กำลังเชื่อมต่อ…');
   peer = new Peer();
-  peer.on('error', e => say(e.type === 'peer-unavailable' ? '❌ ไม่เจอคอม — เช็กรหัส และเปิดหน้าสุ่มหน้า! บนคอมไว้' : '❌ ' + e.type, 'bad'));
+  peer.on('error', e => say(e.type === 'peer-unavailable' ? 'ไม่เจอคอม ตรวจรหัส และเปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้ (' + e.type + ')', 'bad'));
   peer.on('open', () => {
     call = peer.call(PREFIX + code, stream);
-    call.on('close', () => say('การเชื่อมต่อหลุด — กดเชื่อมต่อใหม่', 'bad'));
+    call.on('close', () => say('หลุด กดเชื่อมต่ออีกครั้ง', 'bad'));
     call.peerConnection.addEventListener('connectionstatechange', () => {
       const s = call.peerConnection.connectionState;
-      if (s === 'connected') { say('✅ ต่อกับคอมแล้ว ' + v.videoWidth + '×' + v.videoHeight, 'ok'); tune(); }
-      if (s === 'failed' || s === 'disconnected') say('การเชื่อมต่อหลุด — กดเชื่อมต่อใหม่', 'bad');
+      if (s === 'connected') { say('ต่อกับคอมแล้ว · ' + v.videoWidth + '×' + v.videoHeight, 'ok'); tune(); }
+      if (s === 'failed' || s === 'disconnected') say('หลุด กดเชื่อมต่ออีกครั้ง', 'bad');
     });
     data = peer.connect(PREFIX + code, {reliable: true});
     data.on('open', () => { sentRot = -1; sendRot(); });
@@ -125,7 +131,7 @@ $('#flip').onclick = async () => { facing = facing === 'environment' ? 'user' : 
 
 (async () => {
   if (!window.isSecureContext) { say('ต้องเปิดผ่านลิงก์ https เท่านั้น', 'bad'); return; }
-  try { await openCam(); say('กล้องพร้อม'); } catch (e) { say('เปิดกล้องไม่ได้ (' + e.name + ') — กดอนุญาตกล้อง', 'bad'); return; }
+  try { await openCam(); say('กล้องพร้อม'); } catch (e) { say('เปิดกล้องไม่ได้ กดอนุญาตกล้อง', 'bad'); return; }
   if (/^\d{4}$/.test(codeEl.value)) connect();
 })();
 </script>
