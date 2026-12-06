@@ -52,13 +52,13 @@ async function openCam() {
   if (sender) { await sender.replaceTrack(tr); tune(); }
 }
 
-// keep resolution high so faces in the back row stay sharp
 async function tune() {
   const s = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
   if (!s) return;
   try {
     const p = s.getParameters(); p.encodings ??= [{}]; if (!p.encodings.length) p.encodings.push({});
-    p.encodings[0].maxBitrate = 6_000_000; p.degradationPreference = 'maintain-resolution';
+    // smooth motion first; the PC asks for a separate full-quality still when it spins
+    p.encodings[0].maxBitrate = 4_000_000; p.encodings[0].maxFramerate = 30; p.degradationPreference = 'balanced';
     await s.setParameters(p);
   } catch {}
 }

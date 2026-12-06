@@ -202,17 +202,43 @@ const setStatus = t => statusEl.textContent = t;
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- AI ---------- */
-const aiReady = (async () => {
+// The AI runs in a background worker so the camera picture never freezes.
+// If the worker can't start, fall back to running it here.
+let worker = null, aiOK = false, wid = 0;
+const pending = new Map();
+async function mainThreadDetector() {
   const vision = await FilesetResolver.forVisionTasks(MP);
   const opts = d => ({baseOptions:{modelAssetPath:MODEL, delegate:d}, runningMode:'IMAGE', minDetectionConfidence:0.3});
   try { detector = await FaceDetector.createFromOptions(vision, opts('GPU')); }
   catch { detector = await FaceDetector.createFromOptions(vision, opts('CPU')); }
-})().catch(e => { setStatus('โหลด AI ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตครั้งแรก): ' + e.message); throw e; });
+}
+const aiReady = new Promise((res, rej) => {
+  const fallback = () => { worker?.terminate(); worker = null; mainThreadDetector().then(res, rej); };
+  try {
+    worker = new Worker(new URL('facewk.js', location.href), {type: 'module'});
+    worker.onerror = fallback;
+    worker.onmessage = ({data}) => {
+      if (data.ready) return res();
+      if (data.id == null) return fallback();
+      const p = pending.get(data.id); pending.delete(data.id);
+      data.error ? p?.rej(new Error(data.error)) : p?.res(data.faces);
+    };
+  } catch { fallback(); }
+}).then(() => { aiOK = true; })
+  .catch(e => { setStatus('โหลด AI ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตครั้งแรก): ' + e.message); throw e; });
 
 const LEVELS = {1:[1,2,3], 2:[1,2,3,4,6], 3:[1,2,3,4,6,8]};
 
 // Detect on overlapping tiles at several scales so small (far-away) faces are found too
 async function detectFaces(src, levels) {
+  if (worker) {
+    const bitmap = await createImageBitmap(src), id = ++wid;
+    const raw = await new Promise((res, rej) => {
+      pending.set(id, {res, rej});
+      worker.postMessage({id, bitmap, levels, minConf: S.minConf}, [bitmap]);
+    });
+    return nms(raw);
+  }
   const W = src.width, H = src.height, out = [];
   for (const g of levels) {
     const cols = g, rows = Math.max(1, Math.round(g * H / W));
@@ -228,8 +254,8 @@ async function detectFaces(src, levels) {
         if (s < S.minConf || b.width < 10) continue;
         out.push({x: b.originX + x0, y: b.originY + y0, w: b.width, h: b.height, score: s});
       }
+      await sleep(0);   // let the picture redraw between tiles
     }
-    await sleep(0);
   }
   return nms(out);
 }
@@ -315,7 +341,7 @@ function usePhone(s, c) {
   camSel.value = 'phone';
   backToLive(); $('#phone').close();
   pState('✅ มือถือเชื่อมต่อแล้ว');
-  video.onloadedmetadata = () => setStatus(`📱 กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (detector ? ' · 🤖 AI พร้อม' : ''));
+  video.onloadedmetadata = () => setStatus(`📱 กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (aiOK ? ' · 🤖 AI พร้อม' : ''));
   c.peerConnection.addEventListener('connectionstatechange', () => {
     const st = c.peerConnection.connectionState;
     if ((st === 'failed' || st === 'disconnected' || st === 'closed') && video.srcObject === s) {
@@ -408,7 +434,7 @@ requestAnimationFrame(frame);
 
 // light live preview so the teacher can aim the camera
 setInterval(async () => {
-  if (mode !== 'live' || liveBusy || busy || !detector || !view.width) return;
+  if (mode !== 'live' || liveBusy || busy || !aiOK || !view.width) return;
   liveBusy = true;
   try {
     const [w, h] = srcSize();
