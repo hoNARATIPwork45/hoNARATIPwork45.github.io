@@ -75,6 +75,7 @@ kbd{background:#333a6a;border-radius:5px;padding:1px 7px;font-family:inherit}
   <select id="camSel" title="เลือกกล้อง"></select>
   <button class="btn" id="refresh" title="ค้นหากล้องใหม่ (หลังเสียบมือถือ)">🔄</button>
   <button class="btn" id="mirror">↔️ กลับซ้ายขวา</button>
+  <button class="btn" id="rotate" title="ถ้าภาพตะแคงหรือกลับหัว กดหมุนทีละ 90°">⤵️ หมุนภาพ</button>
   <label class="btn" title="ไม่มีกล้อง? ใช้รูปถ่ายห้องเรียนแทน">🖼️ ใช้รูปภาพ<input type="file" id="file" accept="image/*" hidden></label>
   <span style="font-size:12px;color:var(--mut);border:1px solid #3a3e6a;border-radius:20px;padding:3px 10px">🔒 โปรเจคส่วนตัว</span>
   <div class="spacer"></div>
@@ -273,7 +274,7 @@ camSel.onchange = () => { if (camSel.value !== 'phone') startCam(camSel.value); 
 
 /* ---------- phone camera over the web (PeerJS) ---------- */
 const PREFIX = 'facepick-nr-';
-let host = null, phoneData = null, usingPhone = false, snapWait = null;
+let host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot = 0;
 const pState = t => $('#pState').textContent = t;
 function newCode() { return localStorage.fpCode = String(1000 + Math.floor(Math.random() * 9000)); }
 function startHost() {
@@ -299,6 +300,7 @@ function startHost() {
   host.on('connection', d => {
     phoneData = d;
     d.on('data', m => {
+      if (m?.type === 'rot') { phoneRot = m.deg; liveFaces = []; }
       if (m?.type === 'snap' && snapWait) {
         createImageBitmap(new Blob([m.buf], {type: 'image/jpeg'})).then(b => { snapWait?.(b); snapWait = null; }).catch(() => { snapWait?.(null); snapWait = null; });
       }
@@ -342,15 +344,22 @@ $('#file').onchange = e => {
 };
 
 /* ---------- drawing ---------- */
-function srcSize() {
-  return imageSource ? [imageSource.naturalWidth, imageSource.naturalHeight] : [video.videoWidth, video.videoHeight];
+// rotation = what the phone reports (how it is held) + the teacher's manual turns
+const rot = () => (((usingPhone && !imageSource) ? phoneRot : 0) + (S.rot || 0)) % 360;
+function rawSize(src) {
+  return src === imageSource ? [src.naturalWidth, src.naturalHeight] : src === video ? [video.videoWidth, video.videoHeight] : [src.width, src.height];
 }
-function drawSource(c2d, w, h) {
-  c2d.save();
-  if (S.mirror && !imageSource) { c2d.translate(w, 0); c2d.scale(-1, 1); }
-  c2d.drawImage(imageSource || video, 0, 0, w, h);
+function outSize(src) { const [w, h] = rawSize(src); return rot() % 180 ? [h, w] : [w, h]; }
+function srcSize() { return outSize(imageSource || video); }
+function drawRot(c2d, src) {
+  const [w, h] = rawSize(src), [ow, oh] = outSize(src);
+  c2d.save(); c2d.translate(ow / 2, oh / 2);
+  if (S.mirror && src !== imageSource) c2d.scale(-1, 1);
+  c2d.rotate(rot() * Math.PI / 180);
+  c2d.drawImage(src, -w / 2, -h / 2, w, h);
   c2d.restore();
 }
+function drawSource(c2d) { drawRot(c2d, imageSource || video); }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
 function drawBoxes(list, full) {
@@ -424,12 +433,8 @@ const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.25, 'tri
 
 /* ---------- spin ---------- */
 function grab(still) {
-  const [w, h] = still ? [still.width, still.height] : srcSize();
-  snap.width = w; snap.height = h;
-  if (still) {
-    sctx.save(); if (S.mirror) { sctx.translate(w, 0); sctx.scale(-1, 1); }
-    sctx.drawImage(still, 0, 0); sctx.restore();
-  } else drawSource(sctx, w, h);
+  const src = still || imageSource || video, [w, h] = outSize(src);
+  snap.width = w; snap.height = h; drawRot(sctx, src);
   view.width = w; view.height = h;
 }
 async function spin(fresh) {
@@ -547,6 +552,7 @@ $('#back').onclick = backToLive;
 $('#newQ').onclick = () => $('#qText').textContent = pickQuestion();
 $('#mirror').onclick = () => { S.mirror = !S.mirror; save(); $('#mirror').classList.toggle('on', S.mirror); };
 $('#mirror').classList.toggle('on', S.mirror);
+$('#rotate').onclick = () => { S.rot = ((S.rot || 0) + 90) % 360; save(); liveFaces = []; if (mode === 'frozen') backToLive(); };
 $('#helpBtn').onclick = () => $('#help').showModal();
 $('#setBtn').onclick = () => $('#settings').showModal();
 

@@ -88,11 +88,33 @@ function connect() {
       if (s === 'failed' || s === 'disconnected') say('การเชื่อมต่อหลุด — กดเชื่อมต่อใหม่', 'bad');
     });
     data = peer.connect(PREFIX + code, {reliable: true});
+    data.on('open', () => { sentRot = -1; sendRot(); });
     data.on('data', async m => {
       if (m === 'snap') data.send({type: 'snap', buf: await snapJpeg()});
     });
   });
   keepAwake();
+}
+
+// How is the phone held? (portrait lock makes a sideways phone send a sideways picture)
+let physRot = 0, sentRot = -1;
+addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  const ax = Math.abs(g.x), ay = Math.abs(g.y);
+  if (Math.max(ax, ay) < 4) return;              // lying flat: keep last
+  if (ax > ay + 2) physRot = g.x > 0 ? 270 : 90;  // on its side
+  else if (ay > ax + 2) physRot = g.y > 0 ? 0 : 180;
+  sendRot();
+});
+screen.orientation?.addEventListener('change', () => sendRot());
+function curRot() {
+  const a = screen.orientation?.angle ?? window.orientation ?? 0;
+  return (physRot + ((a % 360) + 360) % 360) % 360;
+}
+function sendRot() {
+  const r = curRot();
+  if (r !== sentRot && data?.open) { data.send({type: 'rot', deg: r}); sentRot = r; }
 }
 
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
