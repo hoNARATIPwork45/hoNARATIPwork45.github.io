@@ -425,7 +425,41 @@ const aiReady = new Promise((res, rej) => {
 }).then(() => { aiOK = true; })
   .catch(e => { setStatus('โหลด AI ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตครั้งแรก): ' + e.message); throw e; });
 
+let worker2 = null;   // optional helper worker, only used once it has loaded
+aiReady.then(() => {
+  if (!worker || (navigator.hardwareConcurrency || 2) < 4) return;
+  try {
+    const w = new Worker(new URL('facewk.js?v=2', location.href), {type: 'module'});
+    w.onmessage = ({data}) => {
+      if (data.ready) { worker2 = w; return; }
+      if (data.id == null) return;
+      const p = pending.get(data.id); pending.delete(data.id);
+      data.error ? p?.rej(new Error(data.error)) : p?.res(data.faces);
+    };
+    w.onerror = () => { if (worker2 === w) worker2 = null; };
+  } catch {}
+}).catch(() => {});
 const LEVELS = {1:[1,2,3], 2:[1,2,3,4,6], 3:[1,2,3,4,6,8]};
+
+// Quick look at the picture turned 0/90/180/270°: which way up shows clear faces?
+// Returns the extra turn needed (0 = already upright). Only turns when another way is clearly better.
+async function bestTurn(src) {
+  const k = Math.min(1, 960 / Math.max(src.width, src.height));
+  const w = Math.round(src.width * k), h = Math.round(src.height * k);
+  const score = {};
+  for (const t of [0, 90, 180, 270]) {
+    const c = document.createElement('canvas');
+    [c.width, c.height] = t % 180 ? [h, w] : [w, h];
+    const g = c.getContext('2d');
+    g.translate(c.width / 2, c.height / 2); g.rotate(t * Math.PI / 180); g.drawImage(src, -w / 2, -h / 2, w, h);
+    // the AI half-recognises faces at any angle, but is clearly surest when the face is upright
+    const f = await detectFaces(c, [1, 2, 3, 4]);
+    score[t] = Math.max(0, ...f.map(x => x.score));
+  }
+  const best = [90, 180, 270].reduce((b, t) => score[t] > score[b] ? t : b, 90);
+  dlog('ทิศภาพ: ' + Object.entries(score).map(([t, s]) => t + '°=' + s.toFixed(2)).join(' '));
+  return score[best] >= 0.8 && score[best] >= score[0] + 0.15 ? best : 0;
+}
 
 // People who don't face the camera (looking down at a tablet, turned away) have no face to find.
 // A second AI finds whole people; each one with no face box gets a box on the head.
@@ -462,11 +496,16 @@ async function headsWithoutFace(src, faces) {
   if (!peopleJob) startPeople(src);
   const people = await peopleJob; peopleJob = null;
   const heads = [];
+  const fw = faces.map(f => f.w), minW = Math.min(...fw), maxW = Math.max(...fw);
+  // a close-up (a face filling much of the picture): body parts get mistaken for more people, and there's no back row
+  if (maxW > src.width * 0.15) { dlog('ภาพระยะใกล้: ไม่เพิ่มกรอบหัว'); return []; }
   for (const p of people) {
+    if (p.score < 0.35) continue;   // very unsure 'people' are often shirts, chairs and bags
     // someone whose face was already found (face may sit a little above a seated body box)
     if (faces.some(f => { const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
       return cx > p.x && cx < p.x + p.w && cy > p.y - p.h * 0.25 && cy < p.y + p.h; })) continue;
     const s = Math.min(p.w * 0.5, p.h * 0.45);
+    if (fw.length && (s < minW * 0.4 || s > maxW * 2.5)) continue;   // head far too big or small next to the faces found
     const hb = {x: p.x + p.w / 2 - s / 2, y: p.y + s * 0.1, w: s, h: s, score: p.score, body: true};
     if (faces.concat(heads).some(f => overlap(f, hb) > 0.2)) continue;
     heads.push(hb);
@@ -478,11 +517,19 @@ aiReady.then(() => { if (S.people) peopleAI(); }).catch(() => {});   // load it 
 // Detect on overlapping tiles at several scales so small (far-away) faces are found too
 async function detectFaces(src, levels, withPeople = false) {
   if (worker) {
-    const bitmap = await createImageBitmap(src), id = ++wid, t0 = performance.now();
-    const raw = await new Promise((res, rej) => {
-      pending.set(id, {res, rej});
-      worker.postMessage({id, bitmap, levels, minConf: S.minConf}, [bitmap]);
-    });
+    const t0 = performance.now();
+    // a second worker takes half the tiles, so the fine search for far faces takes about half as long
+    let A = levels, B = [];
+    if (worker2 && levels.length > 3) {
+      const tiles = g => g * Math.max(1, Math.round(g * src.height / src.width));
+      A = []; let a = 0, b = 0;
+      for (const g of levels.slice().sort((x, y) => tiles(y) - tiles(x))) { if (a <= b) { A.push(g); a += tiles(g); } else { B.push(g); b += tiles(g); } }
+    }
+    const run = async (w, lv) => {
+      const bitmap = await createImageBitmap(src), id = ++wid;   // throws (not hangs) when there's no picture yet
+      return new Promise((res, rej) => { pending.set(id, {res, rej}); w.postMessage({id, bitmap, levels: lv, minConf: S.minConf}, [bitmap]); });
+    };
+    const raw = (await Promise.all([run(worker, A), B.length ? run(worker2, B) : []])).flat();
     const faces = nms(raw); if (withPeople) dlog(`หาหน้า: ${faces.length} หน้า ${Math.round(performance.now() - t0)}ms`);
     return withPeople && S.people ? faces.concat(await headsWithoutFace(src, faces)) : faces;
   }
@@ -710,7 +757,7 @@ function phoneStill() {
   if (!usingPhone || !phoneData?.open) return Promise.resolve(null);
   return new Promise(res => {
     snapWait = res; phoneData.send('snap');
-    setTimeout(() => { if (snapWait === res) { snapWait = null; res(null); } }, 3000);
+    setTimeout(() => { if (snapWait === res) { snapWait = null; res(null); } }, 7000);   // a full photo takes a moment
   });
 }
 // the phone photo is sharper, but if it came back dark (camera still re-exposing) use the live frame
@@ -851,12 +898,25 @@ async function spin(fresh) {
     if (fresh) {
       round = [];
       if (!srcSize()[0]) { setStatus('ยังไม่มีภาพจากกล้อง'); return; }
-      grab(await goodStill()); mode = 'frozen'; hi = -1; faces = [];
+      const still = await goodStill();
+      grab(still); mode = 'frozen'; hi = -1; faces = [];
       $('#tip').style.display = 'block';
       setStatus('กำลังหาหน้า…');
       await aiReady;
+      let levels = LEVELS[S.grid] || LEVELS[2];
+      if (S.grid === 3 && Math.max(snap.width, snap.height) > 2400) levels = levels.concat(11);   // full phone photo: look closer for the back row
       if (S.people) startPeople(snap);
-      faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2], true);
+      faces = await detectFaces(snap, levels, true);
+      // Hardly any faces? The phone's tilt sensor may have sent the picture upside down or sideways, and the AI
+      // only knows upright faces. (Not tried when plenty of faces were found: a crowded room is clearly upright.)
+      if (faces.filter(f => !f.body).length < 3) {
+        const turn = await bestTurn(snap);
+        if (turn) {
+          S.rot = ((S.rot || 0) + turn) % 360; save(); liveFaces = []; grab(still); dlog('หมุนภาพอัตโนมัติ ' + turn + '°');
+          if (S.people) startPeople(snap);
+          faces = await detectFaces(snap, levels, true);
+        }
+      }
     }
     const avail = () => faces.map((_, i) => i).filter(i => !faces[i].excluded && !faces[i].inRound && !faces[i].skip && !(S.noRepeat && faces[i].picked));
     let pool = avail();
