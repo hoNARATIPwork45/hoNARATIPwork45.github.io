@@ -538,6 +538,10 @@ function startHost() {
     phoneData = d;
     d.on('data', m => {
       if (m?.type === 'rot') { phoneRot = m.deg; liveFaces = []; }
+      if (m?.type === 'st') {   // the phone's own view of things, shown when the picture is missing
+        phoneSt = `มือถือ: ${m.t}` + (m.cam !== 'live' ? ` · กล้อง ${m.cam}` : '') + (m.muted ? ' · กล้องไม่ส่งภาพ' : '') + (m.vis !== 'visible' ? ' · หน้ากล้องไม่ได้เปิดอยู่' : '');
+        if (/ไม่มีภาพ|รอภาพ/.test(statusEl.textContent)) setStatus(noPicMsg());
+      }
       if (m?.type === 'snap' && snapWait && !m.buf) { snapWait(null); snapWait = null; }
       else if (m?.type === 'snap' && snapWait) {
         createImageBitmap(new Blob([m.buf], {type: 'image/jpeg'})).then(b => { snapWait?.(b); snapWait = null; }).catch(() => { snapWait?.(null); snapWait = null; });
@@ -545,7 +549,8 @@ function startHost() {
     });
   });
 }
-let phoneCall = null, phoneWatch = 0;
+let phoneCall = null, phoneWatch = 0, phoneSt = '';
+const noPicMsg = () => 'เชื่อมแล้วแต่ไม่มีภาพ' + (phoneSt ? ' — ' + phoneSt : ' · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
 function usePhone(s, c) {
   stream?.getTracks().forEach(t => t.stop()); stream = null;
   usingPhone = true; imageSource = null;
@@ -571,7 +576,7 @@ function usePhone(s, c) {
     const now = [shown, dec, video.webkitDecodedFrameCount || 0].join(',');
     const moving = last !== '' && now !== last && video.videoWidth > 2;
     last = now; stuck = moving ? 0 : stuck + 1;
-    if (stuck === 4) setStatus('เชื่อมแล้วแต่ไม่มีภาพ · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
+    if (stuck === 4) setStatus(noPicMsg());
     if (moving && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ/.test($('#status').textContent)) okStatus();
   }, 1000);
   c.peerConnection.addEventListener('connectionstatechange', () => {
