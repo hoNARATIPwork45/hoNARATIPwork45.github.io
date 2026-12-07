@@ -338,7 +338,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
     <option value="3">ละเอียด — ห้องใหญ่ แถวหลังไกล</option>
   </select>
   <label for="sConf">ความมั่นใจขั้นต่ำ <b id="sConfV"></b> <span class="muted">ต่ำลงจะเจอง่ายขึ้น แต่อาจจับผิด</span></label>
-  <input type="range" id="sConf" min="0.3" max="0.9" step="0.05">
+  <input type="range" id="sConf" min="0.25" max="0.9" step="0.05">
   <label for="sDur">เวลาหมุนสุ่ม <b id="sDurV"></b> วินาที</label>
   <input type="range" id="sDur" min="1" max="10" step="0.5">
   <div class="row" style="margin-top:14px"><input type="checkbox" id="sDuel"><label for="sDuel">โหมดดวล: สุ่ม 2 คนมาตอบแข่งกัน</label></div>
@@ -377,10 +377,12 @@ const snap = document.createElement('canvas'), sctx = snap.getContext('2d');
 const tile = document.createElement('canvas'), tctx = tile.getContext('2d', {willReadFrequently:true});
 const statusEl = $('#status'), spinBtn = $('#spin'), camSel = $('#camSel');
 
-const S = Object.assign({duel:true, mirror:false, grid:2, minConf:0.5, duration:4, sound:true, noRepeat:true, showQ:true,
+const S = Object.assign({duel:true, mirror:false, grid:3, minConf:0.35, duration:4, sound:true, noRepeat:true, showQ:true,
   questions: DEFAULT_Q.join('\n'), cam:'', music:'https://youtu.be/ldjZKkcu5_k', musicVol:40,
   qTime:30, qMusic:'https://youtu.be/_JAMcQyRRIQ'}, JSON.parse(localStorage.facepick || '{}'));
 const save = () => localStorage.facepick = JSON.stringify(S);
+// detection v2 (stricter close-up check) finds far more faces at these settings: move old saved settings over once
+if (S.det !== 2) { S.grid = 3; S.minConf = 0.35; S.det = 2; save(); }
 
 let mode = 'live';          // 'live' | 'frozen'
 let faces = [];             // {x,y,w,h,score,excluded,picked,manual}
@@ -408,7 +410,7 @@ async function mainThreadDetector() {
 const aiReady = new Promise((res, rej) => {
   const fallback = () => { worker?.terminate(); worker = null; mainThreadDetector().then(res, rej); };
   try {
-    worker = new Worker(new URL('facewk.js', location.href), {type: 'module'});
+    worker = new Worker(new URL('facewk.js?v=2', location.href), {type: 'module'});
     worker.onerror = fallback;
     worker.onmessage = ({data}) => {
       if (data.ready) return res();

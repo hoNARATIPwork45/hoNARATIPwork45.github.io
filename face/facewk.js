@@ -36,20 +36,25 @@ onmessage = async ({data: {id, bitmap, levels, minConf}}) => {
         img.close();
       }
     }
-    // second opinion: re-check each candidate in a close-up crop (kills sweater-pattern "faces")
+    // second opinion: re-check each candidate in close-up crops at three zooms; all must agree.
+    // One zoom alone still let through floor boards, posters and icons in busy classroom photos.
     const faces = [];
     for (const f of nms(out)) {
-      const size = Math.max(f.w, f.h) * 3, cx = f.x + f.w / 2, cy = f.y + f.h / 2;
-      const x0 = Math.max(0, cx - size / 2), y0 = Math.max(0, cy - size / 2);
-      const cw = Math.round(Math.min(W, cx + size / 2) - x0), ch = Math.round(Math.min(H, cy + size / 2) - y0);
-      const c = new OffscreenCanvas(cw, ch);
-      c.getContext('2d').drawImage(bitmap, x0, y0, cw, ch, 0, 0, cw, ch);
-      const img = c.transferToImageBitmap();
-      const ok = det.detect(img).detections.some(d => {
-        const bb = d.boundingBox, bx = bb.originX + x0 + bb.width / 2, by = bb.originY + y0 + bb.height / 2;
-        return d.categories[0].score >= minConf && Math.abs(bx - cx) < f.w * 0.5 && Math.abs(by - cy) < f.h * 0.5;
+      const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+      const ok = [2, 3, 5].every(k => {
+        const size = Math.max(f.w, f.h) * k;
+        const x0 = Math.max(0, cx - size / 2), y0 = Math.max(0, cy - size / 2);
+        const cw = Math.round(Math.min(W, cx + size / 2) - x0), ch = Math.round(Math.min(H, cy + size / 2) - y0);
+        const c = new OffscreenCanvas(cw, ch);
+        c.getContext('2d').drawImage(bitmap, x0, y0, cw, ch, 0, 0, cw, ch);
+        const img = c.transferToImageBitmap();
+        const hit = det.detect(img).detections.some(d => {
+          const bb = d.boundingBox, bx = bb.originX + x0 + bb.width / 2, by = bb.originY + y0 + bb.height / 2;
+          return d.categories[0].score >= minConf && Math.abs(bx - cx) < f.w * 0.5 && Math.abs(by - cy) < f.h * 0.5;
+        });
+        img.close();
+        return hit;
       });
-      img.close();
       if (ok) faces.push(f);
     }
     bitmap.close();
