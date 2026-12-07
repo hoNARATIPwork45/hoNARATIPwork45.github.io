@@ -400,35 +400,18 @@ async function mainThreadDetector() {
   try { detector = await FaceDetector.createFromOptions(vision, opts('GPU')); }
   catch { detector = await FaceDetector.createFromOptions(vision, opts('CPU')); }
 }
-let restarts = 0;
-// a crashed worker must never leave a spin waiting forever: fail what's pending and start a fresh one
-function failPending(msg) { pending.forEach(p => p.rej(new Error(msg))); pending.clear(); }
-function makeWorker(onReady, onFail) {
-  const w = new Worker(new URL('facewk.js', location.href), {type: 'module'});
-  let ready = false;
-  const died = () => {
-    if (worker !== w) return;
-    w.terminate(); failPending('AI หยุดทำงาน');
-    if (!ready) return onFail();
-    if (++restarts <= 5) { worker = makeWorker(() => {}, () => {}); }   // back in the background, picture keeps flowing
-  };
-  w.onerror = died;
-  w.onmessage = ({data}) => {
-    if (data.ready) { ready = true; return onReady(); }
-    if (data.id == null) return died();
-    const p = pending.get(data.id); pending.delete(data.id);
-    data.error ? p?.rej(new Error(data.error)) : p?.res(data.faces);
-  };
-  return w;
-}
-function restartWorker() {
-  if (!worker) return;
-  const old = worker; worker = null; old.terminate(); failPending('AI ตอบช้าเกินไป');
-  if (++restarts <= 5) worker = makeWorker(() => {}, () => {});
-}
 const aiReady = new Promise((res, rej) => {
   const fallback = () => { worker?.terminate(); worker = null; mainThreadDetector().then(res, rej); };
-  try { worker = makeWorker(res, fallback); } catch { fallback(); }
+  try {
+    worker = new Worker(new URL('facewk.js', location.href), {type: 'module'});
+    worker.onerror = fallback;
+    worker.onmessage = ({data}) => {
+      if (data.ready) return res();
+      if (data.id == null) return fallback();
+      const p = pending.get(data.id); pending.delete(data.id);
+      data.error ? p?.rej(new Error(data.error)) : p?.res(data.faces);
+    };
+  } catch { fallback(); }
 }).then(() => { aiOK = true; })
   .catch(e => { setStatus('โหลด AI ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตครั้งแรก): ' + e.message); throw e; });
 
@@ -436,14 +419,11 @@ const LEVELS = {1:[1,2,3], 2:[1,2,3,4,6], 3:[1,2,3,4,6,8]};
 
 // Detect on overlapping tiles at several scales so small (far-away) faces are found too
 async function detectFaces(src, levels) {
-  if (!(src.width || src.videoWidth)) return [];   // no picture yet
   if (worker) {
-    const bitmap = await createImageBitmap(src), id = ++wid, w = worker;
+    const bitmap = await createImageBitmap(src), id = ++wid;
     const raw = await new Promise((res, rej) => {
       pending.set(id, {res, rej});
-      w.postMessage({id, bitmap, levels, minConf: S.minConf}, [bitmap]);
-      // never wait forever: a stuck worker is replaced
-      setTimeout(() => { if (pending.has(id)) { if (worker === w) restartWorker(); else { pending.delete(id); rej(new Error('timeout')); } } }, 15000);
+      worker.postMessage({id, bitmap, levels, minConf: S.minConf}, [bitmap]);
     });
     return nms(raw);
   }
@@ -484,19 +464,13 @@ async function startCam(id) {
   stream?.getTracks().forEach(t => t.stop());
   const c = {width:{ideal:1920}, height:{ideal:1080}};
   if (id) c.deviceId = {exact:id};
-  const phoneBefore = usingPhone;
-  let st;
-  try { st = await navigator.mediaDevices.getUserMedia({video:c, audio:false}); }
+  try { stream = await navigator.mediaDevices.getUserMedia({video:c, audio:false}); }
   catch (e) {
-    if (usingPhone) return;   // the phone took over meanwhile: nothing to report
     if (id) return startCam('');
     setStatus('เปิดกล้องไม่ได้ (' + e.name + ') — อนุญาตกล้องในเบราว์เซอร์ หรือใช้รูปภาพแทน');
     return;
   }
-  // the laptop camera can open slowly; if the phone connected in the meantime, the phone wins
-  if (usingPhone && !phoneBefore) { st.getTracks().forEach(t => t.stop()); return; }
-  stream = st; S.phoneMode = false;
-  video.srcObject = stream; video.play().catch(() => {}); usingPhone = false;
+  video.srcObject = stream; await video.play(); usingPhone = false;
   camSel.querySelector('[value=phone]')?.remove();
   const tr = stream.getVideoTracks()[0];
   S.cam = tr.getSettings().deviceId || id; save();
@@ -509,25 +483,19 @@ async function listCams() {
   camSel.innerHTML = ds.map((d, i) => `<option value="${d.deviceId}">${esc(d.label || 'กล้อง ' + (i + 1))}</option>`).join('')
     || '<option>ไม่พบกล้อง</option>';
   camSel.value = S.cam;
-  if (usingPhone) { camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>'); camSel.value = 'phone'; }
 }
-camSel.onchange = () => { if (camSel.value !== 'phone') { usingPhone = false; startCam(camSel.value); } };
+camSel.onchange = () => { if (camSel.value !== 'phone') startCam(camSel.value); };
 
 /* ---------- phone camera over the web (PeerJS) ---------- */
 const PREFIX = 'facepick-nr-';
 let host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot = 0;
 const pState = (t, ok) => { $('#pState').textContent = t; $('#pState').classList.toggle('ok', !!ok); };
 function newCode() { return localStorage.fpCode = String(1000 + Math.floor(Math.random() * 9000)); }
-let idTries = 0;
-const ICE = {config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}]}};
-// give the code back the moment this page closes, so a reload can take it again right away
-addEventListener('pagehide', () => { try { host?.destroy(); } catch {} });
 function startHost() {
   if (host || !window.Peer) return;
   const code = localStorage.fpCode || newCode();
-  host = new Peer(PREFIX + code, ICE);   // PeerJS's free relay servers are dead: only direct routes
+  host = new Peer(PREFIX + code);
   host.on('open', () => {
-    idTries = 0;
     const link = new URL('cam.html?c=' + code, location.href).href;
     $('#pCode').textContent = code; $('#pLink').textContent = link;
     $('#qr').innerHTML = ''; new QRCode($('#qr'), {text: link, width: 200, height: 200});
@@ -535,14 +503,7 @@ function startHost() {
       : 'หน้านี้เปิดจากไฟล์ในเครื่อง มือถือจะเปิดลิงก์นี้ไม่ได้ ให้เปิดจากเว็บออนไลน์แทน');
   });
   host.on('error', e => {
-    if (e.type === 'unavailable-id') {
-      // after a reload the server keeps our old code for a while: wait for it instead of changing it,
-      // so a phone that already has this code (bookmark, open tab) still finds us
-      host.destroy(); host = null;
-      if (++idTries > 20) { idTries = 0; newCode(); }
-      pState('กำลังจองรหัสเดิม รอสักครู่…');
-      setTimeout(startHost, 3000);
-    }
+    if (e.type === 'unavailable-id') { host.destroy(); host = null; newCode(); setTimeout(startHost, 300); }
     else if (e.type === 'network' || e.type === 'server-error' || e.type === 'disconnected') pState('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต');
   });
   host.on('disconnected', () => { try { host.reconnect(); } catch {} });
@@ -557,14 +518,6 @@ function startHost() {
     phoneData = d;
     d.on('data', m => {
       if (m?.type === 'rot') { phoneRot = m.deg; liveFaces = []; }
-      if (m?.type === 'st') {   // the phone's own view of things, shown when the picture is missing
-        phoneSt = `มือถือ: ${m.t}` + (m.cam !== 'live' ? ` · กล้อง ${m.cam}` : '') + (m.muted ? ' · กล้องไม่ส่งภาพ' : '') + (m.vis !== 'visible' ? ' · หน้ากล้องไม่ได้เปิดอยู่' : '');
-        if (/ไม่มีภาพ|รอภาพ/.test(statusEl.textContent)) setStatus(noPicMsg());
-        else if (/^กล้องมือถือ/.test(statusEl.textContent)) {
-          phoneLink = (m.t.match(/(\d+(\.\d)? Mbps)?( · (ต่อตรง|ผ่านเน็ต|ผ่านเซิร์ฟเวอร์ \(ช้า\)))?( · (เน็ตช้า|มือถือร้อน\/ไม่ไหว))?$/) || [''])[0].replace(/^ · /, '');
-          okStatusNow?.();
-        }
-      }
       if (m?.type === 'snap' && snapWait && !m.buf) { snapWait(null); snapWait = null; }
       else if (m?.type === 'snap' && snapWait) {
         createImageBitmap(new Blob([m.buf], {type: 'image/jpeg'})).then(b => { snapWait?.(b); snapWait = null; }).catch(() => { snapWait?.(null); snapWait = null; });
@@ -572,45 +525,29 @@ function startHost() {
     });
   });
 }
-let phoneCall = null, phoneWatch = 0, phoneSt = '', phoneLink = '', okStatusNow = null;
-const noPicMsg = () => 'เชื่อมแล้วแต่ไม่มีภาพ' + (phoneSt ? ' — ' + phoneSt : ' · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
+let phoneCall = null, phoneWatch = 0;
 function usePhone(s, c) {
   stream?.getTracks().forEach(t => t.stop()); stream = null;
-  usingPhone = true; imageSource = null; S.phoneMode = true; save();
+  usingPhone = true; imageSource = null;
   video.srcObject = s; video.play();
   if (!camSel.querySelector('[value=phone]')) camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>');
   camSel.value = 'phone';
   backToLive(); $('#phone').close();
   pState('มือถือเชื่อมต่อแล้ว', true);
-  const okStatus = okStatusNow = () => setStatus(`กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (phoneLink ? ' · ' + phoneLink : '') + (aiOK ? ' · พร้อมสุ่ม' : ''));
+  const okStatus = () => setStatus(`กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (aiOK ? ' · พร้อมสุ่ม' : ''));
   video.onloadedmetadata = video.onresize = () => { if (video.videoWidth > 2) okStatus(); };
   setStatus('มือถือเชื่อมต่อแล้ว · รอภาพ…');
   // connected but no frames (phone screen off / page in background / camera busy)
   clearInterval(phoneWatch);
-  // count frames three ways; any one moving means the picture is alive (one alone gave false alarms)
-  let shown = 0, last = '', stuck = 0, routeWait = 0;
-  const onFrame = () => { if (video.srcObject !== s) return; shown++; video.requestVideoFrameCallback(onFrame); };
-  video.requestVideoFrameCallback?.(onFrame);
+  let lastF = -1, stuck = 0;
   phoneWatch = setInterval(async () => {
     if (video.srcObject !== s) { clearInterval(phoneWatch); return; }
-    // the call shows up before a network route exists: say so honestly instead of "no picture"
-    const ice = c.peerConnection?.iceConnectionState;
-    if (ice !== 'connected' && ice !== 'completed') {
-      routeWait++;
-      setStatus(ice === 'failed' || routeWait > 20
-        ? 'มือถือกับคอมคุยกันตรงๆ ไม่ได้ในเครือข่ายนี้ · เปิดฮอตสปอตจากมือถือ แล้วให้คอมต่อ Wi-Fi ของมือถือ'
-        : 'เจอมือถือแล้ว กำลังหาเส้นทางส่งภาพ… (' + routeWait + ' วิ)');
-      return;
-    }
-    routeWait = 0;
-    if (document.hidden) { stuck = 0; return; }     // background tab: browsers stop painting, can't judge frames
-    let dec = 0;
-    try { (await c.peerConnection?.getStats())?.forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') dec = r.framesDecoded || 0; }); } catch {}
-    const now = [shown, dec, video.webkitDecodedFrameCount || 0].join(',');
-    const moving = last !== '' && now !== last && video.videoWidth > 2;
-    last = now; stuck = moving ? 0 : stuck + 1;
-    if (stuck === 4) setStatus(noPicMsg());
-    if (moving && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ|เส้นทาง|ตรงๆ/.test($('#status').textContent)) okStatus();
+    let f = 0;   // frames actually decoded (currentTime keeps ticking even with no picture)
+    try { (await c.peerConnection.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') f = r.framesDecoded || 0; }); } catch {}
+    const moving = f > lastF && lastF >= 0;
+    lastF = f; stuck = moving ? 0 : stuck + 1;
+    if (stuck === 3) setStatus('เชื่อมแล้วแต่ไม่มีภาพ · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
+    if (moving && stuck === 0 && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ/.test($('#status').textContent)) okStatus();
   }, 1000);
   c.peerConnection.addEventListener('connectionstatechange', () => {
     const st = c.peerConnection.connectionState;
@@ -708,13 +645,8 @@ function drawBoxes(list, full) {
   });
 }
 
-let lastRaf = 0;
-// if Chrome pauses animation frames (it can wrongly think the window is covered), keep drawing on a timer
-setInterval(() => { if (performance.now() - lastRaf > 400) draw(); }, 100);
 function frame() {
-  requestAnimationFrame(frame); lastRaf = performance.now(); draw();
-}
-function draw() {
+  requestAnimationFrame(frame);
   if (mode === 'live') {
     const [w, h] = srcSize(); if (!w) return;
     if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
@@ -735,12 +667,12 @@ requestAnimationFrame(frame);
 
 // light live preview so the teacher can aim the camera
 setInterval(async () => {
-  if (mode !== 'live' || liveBusy || busy || !aiOK || !worker || !view.width) return;
+  if (mode !== 'live' || liveBusy || busy || !aiOK || !view.width) return;
   liveBusy = true;
   try {
     const [w, h] = srcSize();
     snap.width = w; snap.height = h; drawSource(sctx, w, h);
-    liveFaces = await detectFaces(snap, [1, 3, 5]).catch(() => []);
+    liveFaces = await detectFaces(snap, [1, 3, 5]);
     if (mode === 'live' && !busy) statusEl.dataset.live = liveFaces.length;
     $('#spin').title = `ตอนนี้เห็นประมาณ ${liveFaces.length} หน้า`;
   } finally { liveBusy = false; }
@@ -776,8 +708,7 @@ async function spin(fresh) {
       $('#tip').style.display = 'block';
       setStatus('กำลังหาหน้า…');
       await aiReady;
-      try { faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2]); }
-      catch { backToLive(); setStatus('หาหน้าไม่สำเร็จ ลองกดสุ่มอีกครั้ง'); return; }
+      faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2]);
     }
     const avail = () => faces.map((_, i) => i).filter(i => !faces[i].excluded && !faces[i].inRound && !faces[i].skip && !(S.noRepeat && faces[i].picked));
     let pool = avail();
@@ -1188,13 +1119,6 @@ $('#clearHist').onclick = () => document.querySelectorAll('#history img').forEac
 
 /* ---------- start ---------- */
 if (!navigator.mediaDevices?.getUserMedia) setStatus('เบราว์เซอร์นี้ใช้กล้องไม่ได้ — ลองเปิดด้วย Chrome หรือ Edge');
-else if (S.phoneMode) {   // used the phone last time: don't open the laptop camera, just wait for the phone
-  listCams().then(() => {
-    if (!camSel.querySelector('[value=phone]')) camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>');
-    if (!stream) camSel.value = 'phone';
-  });
-  setStatus('รอกล้องมือถือ · เปิดหน้ากล้องบนมือถือ หรือเลือกกล้องอื่นด้านบน');
-}
 else startCam(S.cam);
 startHost();   // always listen, so a bookmarked phone can reconnect any time
 aiReady.then(() => { if (mode === 'live' && /^กล้อง/.test(statusEl.textContent) && !statusEl.textContent.includes('พร้อมสุ่ม')) statusEl.textContent += ' · พร้อมสุ่ม'; });
