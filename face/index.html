@@ -31,8 +31,7 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 .btn.icon{width:36px;padding:0;justify-content:center}
 .btn.on{background:var(--ink);color:var(--paper)}
 #music{position:absolute;right:16px;bottom:16px;width:192px;height:108px;border-radius:10px;overflow:hidden;
-  box-shadow:0 6px 24px rgba(0,0,0,.45);opacity:.55;transition:opacity .2s;z-index:3}
-#music:hover{opacity:1}
+  opacity:0;pointer-events:none;z-index:-1}   /* hidden: only the sound is wanted (kept in the page so it keeps playing) */
 #music.off{display:none}
 #dbg{position:fixed;left:8px;top:64px;z-index:200;width:min(640px,96vw);max-height:80vh;overflow:auto;background:rgba(10,10,10,.92);color:#cfe;
   font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:8px;white-space:pre-wrap;display:none}
