@@ -34,6 +34,10 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
   box-shadow:0 6px 24px rgba(0,0,0,.45);opacity:.55;transition:opacity .2s;z-index:3}
 #music:hover{opacity:1}
 #music.off{display:none}
+#dbg{position:fixed;left:8px;top:64px;z-index:200;width:min(640px,96vw);max-height:80vh;overflow:auto;background:rgba(10,10,10,.92);color:#cfe;
+  font:12px/1.45 ui-monospace,Consolas,monospace;padding:10px 12px;border-radius:8px;white-space:pre-wrap;display:none}
+#dbg.on{display:block}
+#dbg button{font:12px sans-serif;margin:0 6px 8px 0;padding:3px 10px;border-radius:5px;border:0;cursor:pointer}
 #music iframe{width:100%;height:100%;border:0;display:block}
 .btn.line{border-color:var(--line);background:#fffaf2}
 .btn.line:hover{border-color:var(--ink)}
@@ -244,6 +248,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <button id="spin"><svg class="i" style="width:22px;height:22px"><use href="#i-shuffle"/></svg>สุ่มคน<kbd>Space</kbd></button>
 </div>
 
+<div id="dbg"><button id="dbgCopy">คัดลอกข้อมูลนี้</button><button id="dbgClose">ปิด (D)</button><div id="dbgTxt"></div></div>
 <footer id="history"><span class="lbl">ถูกเลือกแล้ว</span></footer>
 
 <div id="win" class="hidden">
@@ -491,11 +496,54 @@ const PREFIX = 'facepick-nr-';
 let host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot = 0;
 const pState = (t, ok) => { $('#pState').textContent = t; $('#pState').classList.toggle('ok', !!ok); };
 function newCode() { return localStorage.fpCode = String(1000 + Math.floor(Math.random() * 9000)); }
+/* ---------- debug panel (press D) ---------- */
+const dbgLog = [], T0 = performance.now();
+function dlog(m) { dbgLog.push(((performance.now() - T0) / 1000).toFixed(1).padStart(6) + 's  ' + m); if (dbgLog.length > 40) dbgLog.shift(); }
+function watchPc(pc, tag) {
+  if (!pc || pc.__dbg) return; pc.__dbg = 1;
+  [['connectionstatechange', 'connectionState'], ['iceconnectionstatechange', 'iceConnectionState'],
+   ['icegatheringstatechange', 'iceGatheringState'], ['signalingstatechange', 'signalingState']].forEach(([ev, k]) =>
+    pc.addEventListener(ev, () => dlog(`${tag} ${k}=${pc[k]}`)));
+  pc.addEventListener('icecandidateerror', e => dlog(`${tag} candidate error ${e.errorCode} ${e.url || ''} ${e.errorText || ''}`));
+}
+async function dbgText() {
+  const L = [];
+  L.push(`หน้า: ${location.host}  เวลา ${new Date().toLocaleTimeString()}  ซ่อนอยู่=${document.hidden}  ออนไลน์=${navigator.onLine}`);
+  L.push(`host: id=${host?.id || '-'} open=${host?.open} disconnected=${host?.disconnected} destroyed=${host?.destroyed}  usingPhone=${usingPhone}`);
+  L.push(`video: ${video.videoWidth}x${video.videoHeight} readyState=${video.readyState} paused=${video.paused} tracks=${video.srcObject?.getVideoTracks?.().map(t => t.readyState + (t.muted ? '/muted' : '')).join(',') || '-'}`);
+  L.push(`data: ${phoneData ? 'open=' + phoneData.open : 'ไม่มี'}  rot=${phoneRot}`);
+  const pc = phoneCall?.peerConnection;
+  if (!pc) L.push('call: ยังไม่มีมือถือโทรเข้า');
+  else {
+    L.push(`call: conn=${pc.connectionState} ice=${pc.iceConnectionState} gather=${pc.iceGatheringState} signal=${pc.signalingState}`);
+    try {
+      const st = await pc.getStats(), loc = [], rem = [];
+      st.forEach(r => {
+        if (r.type === 'local-candidate') loc.push(`${r.candidateType}/${r.protocol} ${r.address || r.ip || '?'}`);
+        if (r.type === 'remote-candidate') rem.push(`${r.candidateType}/${r.protocol} ${r.address || r.ip || '?'}`);
+        if (r.type === 'candidate-pair' && (r.nominated || r.state === 'succeeded' || r.state === 'in-progress'))
+          L.push(`  pair ${r.state}${r.nominated ? ' (ใช้อยู่)' : ''}: ${st.get(r.localCandidateId)?.candidateType}→${st.get(r.remoteCandidateId)?.candidateType} rtt=${r.currentRoundTripTime ?? '-'} recv=${Math.round((r.bytesReceived || 0) / 1024)}KB`);
+        if (r.type === 'inbound-rtp' && r.kind === 'video')
+          L.push(`  วิดีโอเข้า: ${r.frameWidth || 0}x${r.frameHeight || 0} ${Math.round(r.framesPerSecond || 0)}fps decoded=${r.framesDecoded} lost=${r.packetsLost} freeze=${r.freezeCount ?? '-'} KB=${Math.round((r.bytesReceived || 0) / 1024)} codec=${st.get(r.codecId)?.mimeType || '?'}`);
+      });
+      L.push(`  ช่องทางคอม: ${loc.join(' | ') || '-'}`);
+      L.push(`  ช่องทางมือถือ: ${rem.join(' | ') || '-'}`);
+    } catch (e) { L.push('  stats error ' + e.message); }
+  }
+  L.push('— เหตุการณ์ —', ...dbgLog);
+  return L.join('\n');
+}
+setInterval(async () => { if ($('#dbg').classList.contains('on')) $('#dbgTxt').textContent = await dbgText(); }, 1000);
+const dbgToggle = () => $('#dbg').classList.toggle('on');
+$('#dbgClose').onclick = dbgToggle;
+$('#dbgCopy').onclick = async () => { try { await navigator.clipboard.writeText(await dbgText()); $('#dbgCopy').textContent = 'คัดลอกแล้ว วางในแชทได้เลย'; } catch { $('#dbgCopy').textContent = 'คัดลอกไม่ได้ ถ่ายภาพหน้าจอแทน'; } };
+if (new URLSearchParams(location.search).has('debug')) $('#dbg').classList.add('on');
+
 function startHost() {
   if (host || !window.Peer) return;
   const code = localStorage.fpCode || newCode();
-  host = new Peer(PREFIX + code);
-  host.on('open', () => {
+  host = new Peer(PREFIX + code); dlog('host: กำลังต่อเซิร์ฟเวอร์ id=' + PREFIX + code);
+  host.on('open', () => { dlog('host: ต่อเซิร์ฟเวอร์แล้ว');
     const link = new URL('cam.html?c=' + code, location.href).href;
     $('#pCode').textContent = code; $('#pLink').textContent = link;
     $('#qr').innerHTML = ''; new QRCode($('#qr'), {text: link, width: 200, height: 200});
@@ -503,19 +551,23 @@ function startHost() {
       : 'หน้านี้เปิดจากไฟล์ในเครื่อง มือถือจะเปิดลิงก์นี้ไม่ได้ ให้เปิดจากเว็บออนไลน์แทน');
   });
   host.on('error', e => {
+    dlog('host error: ' + e.type + ' ' + (e.message || ''));
     if (e.type === 'unavailable-id') { host.destroy(); host = null; newCode(); setTimeout(startHost, 300); }
     else if (e.type === 'network' || e.type === 'server-error' || e.type === 'disconnected') pState('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต');
   });
-  host.on('disconnected', () => { try { host.reconnect(); } catch {} });
+  host.on('disconnected', () => { dlog('host: หลุดจากเซิร์ฟเวอร์ ต่อใหม่'); try { host.reconnect(); } catch {} });
   host.on('call', c => {
     // a reconnecting phone opens a new call: drop the old one so only one picture is live
     if (phoneCall && phoneCall !== c) { try { phoneCall.close(); } catch {} }
-    phoneCall = c;
-    c.answer();
-    c.on('stream', s => usePhone(s, c));
+    phoneCall = c; dlog('call: มือถือโทรเข้า จาก ' + c.peer);
+    c.answer(); watchPc(c.peerConnection, 'call');
+    c.on('stream', s => { dlog('call: ได้ stream tracks=' + s.getTracks().length); usePhone(s, c); });
+    c.on('close', () => dlog('call: ปิด'));
+    c.on('error', e => dlog('call error: ' + (e.type || e.message)));
   });
   host.on('connection', d => {
-    phoneData = d;
+    phoneData = d; dlog('data: มือถือเปิดช่องข้อมูล');
+    d.on('open', () => dlog('data: เปิดแล้ว')); d.on('close', () => dlog('data: ปิด')); d.on('error', e => dlog('data error: ' + e.type));
     d.on('data', m => {
       if (m?.type === 'rot') { phoneRot = m.deg; liveFaces = []; }
       if (m?.type === 'snap' && snapWait && !m.buf) { snapWait(null); snapWait = null; }
@@ -978,6 +1030,7 @@ document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.target.tagName === 'TEXTAREA') return;
   const k = e.key.toLowerCase(), d = $('#duel');
   if (k === 'm' && !e.ctrlKey && !e.metaKey) { $('#musicBtn').click(); return; }
+  if (k === 'd' && !e.ctrlKey && !e.metaKey) { dbgToggle(); return; }
   if (phase === 'duel') {
     e.preventDefault();
     if (d.classList.contains('intro')) { if (k === 'enter' || e.code === 'Space') askQuestion(); else if (k === 'escape') $('#dExit').click(); }
