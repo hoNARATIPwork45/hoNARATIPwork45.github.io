@@ -494,9 +494,13 @@ async function listCams() {
   camSel.innerHTML = ds.map((d, i) => `<option value="${d.deviceId}">${esc(d.label || 'กล้อง ' + (i + 1))}</option>`).join('')
     || '<option>ไม่พบกล้อง</option>';
   camSel.value = S.cam;
-  if (usingPhone) { camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>'); camSel.value = 'phone'; }
+  if (usingUsb) { camSel.insertAdjacentHTML('afterbegin', '<option value="usb">มือถือ (สาย USB)</option>'); camSel.value = 'usb'; }
+  else if (usingPhone) { camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>'); camSel.value = 'phone'; }
 }
-camSel.onchange = () => { if (camSel.value !== 'phone') { usingPhone = false; startCam(camSel.value); } };
+camSel.onchange = () => {
+  if (camSel.value === 'usb') { usingUsb = false; useUsb(); return; }
+  if (camSel.value !== 'phone') { usingPhone = false; usingUsb = false; startCam(camSel.value); }
+};
 
 /* ---------- phone camera over the web (PeerJS) ---------- */
 const PREFIX = 'facepick-nr-';
@@ -586,6 +590,7 @@ function startHost() {
 }
 let phoneCall = null, phoneWatch = 0;
 function usePhone(s, c) {
+  if (usingUsb) { try { c.close(); } catch {} return; }   // the cable picture wins
   stream?.getTracks().forEach(t => t.stop()); stream = null;
   usingPhone = true; imageSource = null; S.phoneMode = true; save();
   video.srcObject = s; video.play();
@@ -1177,8 +1182,50 @@ $('#sMusic').addEventListener('change', () => { if (musicOn) { musicStop(); musi
 $('#sMusicVol').addEventListener('input', () => musicVol());
 $('#clearHist').onclick = () => document.querySelectorAll('#history img').forEach(i => i.remove());
 
+/* ---------- phone over the USB cable (page served by usbcam_server.py on localhost:8791) ---------- */
+const USB = location.port === '8791' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const usbCanvas = document.createElement('canvas'), usbCtx = usbCanvas.getContext('2d');
+let usingUsb = false, usbSeq = 0, usbFrames = 0, usbLast = 0;
+function useUsb() {
+  if (usingUsb) return;
+  try { phoneCall?.close(); } catch {}
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
+  usingUsb = true; usingPhone = true; phoneRot = 0; imageSource = null; S.phoneMode = true; save();
+  video.srcObject = usbCanvas.captureStream(30); video.play().catch(() => {});
+  if (!camSel.querySelector('[value=usb]')) camSel.insertAdjacentHTML('afterbegin', '<option value="usb">มือถือ (สาย USB)</option>');
+  camSel.value = 'usb'; backToLive(); dlog('USB: ใช้ภาพจากสาย');
+}
+async function usbLoop() {
+  for (;;) {
+    try {
+      const r = await fetch('/next?after=' + usbSeq, {cache: 'no-store'});
+      if (r.status === 200) {
+        usbSeq = +r.headers.get('X-Seq') || usbSeq + 1;
+        const bmp = await createImageBitmap(await r.blob());
+        if (usbCanvas.width !== bmp.width || usbCanvas.height !== bmp.height) { usbCanvas.width = bmp.width; usbCanvas.height = bmp.height; }
+        usbCtx.drawImage(bmp, 0, 0); bmp.close();
+        usbFrames++; usbLast = performance.now();
+        if (!usingUsb && (!stream || S.phoneMode)) useUsb();   // first frame: switch to the cable picture
+      }
+    } catch { await sleep(1000); }
+  }
+}
+if (USB) {
+  usbLoop();
+  setInterval(async () => {
+    if (!usingUsb) {   // still waiting: say what the cable side is doing
+      try { const j = await (await fetch('/status', {cache: 'no-store'})).json(); if (!stream) setStatus('สาย USB: ' + j.msg + (j.reverse ? ' · เปิด http://localhost:8791/usbcam.html ในมือถือ' : '')); } catch {}
+      return;
+    }
+    const fresh = performance.now() - usbLast < 3000, fps = usbFrames / 2; usbFrames = 0;
+    if (fresh) setStatus(`มือถือทางสาย USB · ${usbCanvas.width}×${usbCanvas.height} · ${fps.toFixed(0)} fps` + (aiOK ? ' · พร้อมสุ่ม' : ''));
+    else { try { const j = await (await fetch('/status', {cache: 'no-store'})).json(); setStatus('สาย USB ไม่มีภาพเข้า · ' + j.msg); } catch { setStatus('โปรแกรม start-usb บนคอมปิดอยู่'); } }
+  }, 2000);
+}
+
 /* ---------- start ---------- */
 if (!navigator.mediaDevices?.getUserMedia) setStatus('เบราว์เซอร์นี้ใช้กล้องไม่ได้ — ลองเปิดด้วย Chrome หรือ Edge');
+else if (USB) setStatus('สาย USB: กำลังเช็กการเชื่อมต่อ…');
 else if (S.phoneMode) {   // used the phone last time: leave the laptop camera off, wait for the phone
   listCams().then(() => {
     if (!camSel.querySelector('[value=phone]')) camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>');
