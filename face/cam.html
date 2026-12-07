@@ -56,6 +56,7 @@ async function openCam() {
     video: {facingMode: {ideal: facing}, width: {ideal: 1920}, height: {ideal: 1080}}});
   v.srcObject = stream; v.play().catch(() => {});
   const tr = stream.getVideoTracks()[0];
+  tr.contentHint = 'detail';   // tell the encoder: keep it sharp, drop frames rather than pixels
   // camera stops when Android pauses the page or another app grabs it: reopen it
   tr.onended = () => { if (document.visibilityState === 'visible') reopenCam(); };
   const sender = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
@@ -74,10 +75,10 @@ async function tune() {
   if (!s) return;
   try {
     const p = s.getParameters(); p.encodings ??= [{}]; if (!p.encodings.length) p.encodings.push({});
-    // light, smooth stream; the PC asks for a separate full-quality still when it spins
-    p.encodings[0].maxBitrate = 2_500_000; p.encodings[0].maxFramerate = 30;
-    p.encodings[0].scaleResolutionDownBy = v.videoWidth > 1280 || v.videoHeight > 1280 ? 1.5 : 1;
-    p.degradationPreference = 'balanced';
+    // send 720p and never let WebRTC shrink it to blocky 360p on a slow start; fps gives way instead
+    p.encodings[0].maxBitrate = 6_000_000; p.encodings[0].maxFramerate = 30;
+    p.encodings[0].scaleResolutionDownBy = Math.max(1, Math.max(v.videoWidth, v.videoHeight) / 1280);
+    p.degradationPreference = 'maintain-resolution';
     await s.setParameters(p);
   } catch {}
 }
@@ -113,6 +114,13 @@ async function connect() {
   peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้'));
   peer.on('open', () => {
     const c = call = peer.call(PREFIX + code, stream);
+    // H.264 runs on the phone's hardware encoder: sharper and cooler than software VP8
+    try {
+      const caps = RTCRtpSender.getCapabilities('video').codecs;
+      const h = caps.filter(x => /h264/i.test(x.mimeType));
+      if (h.length) c.peerConnection.getTransceivers().forEach(t => t.sender.track?.kind === 'video' &&
+        t.setCodecPreferences([...h, ...caps.filter(x => !/h264/i.test(x.mimeType))]));
+    } catch {}
     c.on('close', () => { if (call === c) scheduleRetry('หลุด'); });
     c.peerConnection.addEventListener('connectionstatechange', () => {
       if (call !== c) return;
