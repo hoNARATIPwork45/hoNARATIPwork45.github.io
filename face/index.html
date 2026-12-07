@@ -419,6 +419,7 @@ const LEVELS = {1:[1,2,3], 2:[1,2,3,4,6], 3:[1,2,3,4,6,8]};
 
 // Detect on overlapping tiles at several scales so small (far-away) faces are found too
 async function detectFaces(src, levels) {
+  if (!(src.width || src.videoWidth)) return [];   // no picture yet
   if (worker) {
     const bitmap = await createImageBitmap(src), id = ++wid;
     const raw = await new Promise((res, rej) => {
@@ -539,15 +540,20 @@ function usePhone(s, c) {
   setStatus('มือถือเชื่อมต่อแล้ว · รอภาพ…');
   // connected but no frames (phone screen off / page in background / camera busy)
   clearInterval(phoneWatch);
-  let lastF = -1, stuck = 0;
+  // count frames three ways; any one moving means the picture is alive (one alone gave false alarms)
+  let shown = 0, last = '', stuck = 0;
+  const onFrame = () => { if (video.srcObject !== s) return; shown++; video.requestVideoFrameCallback(onFrame); };
+  video.requestVideoFrameCallback?.(onFrame);
   phoneWatch = setInterval(async () => {
     if (video.srcObject !== s) { clearInterval(phoneWatch); return; }
-    let f = 0;   // frames actually decoded (currentTime keeps ticking even with no picture)
-    try { (await c.peerConnection.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') f = r.framesDecoded || 0; }); } catch {}
-    const moving = f > lastF && lastF >= 0;
-    lastF = f; stuck = moving ? 0 : stuck + 1;
-    if (stuck === 3) setStatus('เชื่อมแล้วแต่ไม่มีภาพ · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
-    if (moving && stuck === 0 && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ/.test($('#status').textContent)) okStatus();
+    if (document.hidden) { stuck = 0; return; }     // background tab: browsers stop painting, can't judge
+    let dec = 0;
+    try { (await c.peerConnection?.getStats())?.forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') dec = r.framesDecoded || 0; }); } catch {}
+    const now = [shown, dec, video.webkitDecodedFrameCount || 0].join(',');
+    const moving = last !== '' && now !== last && video.videoWidth > 2;
+    last = now; stuck = moving ? 0 : stuck + 1;
+    if (stuck === 4) setStatus('เชื่อมแล้วแต่ไม่มีภาพ · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
+    if (moving && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ/.test($('#status').textContent)) okStatus();
   }, 1000);
   c.peerConnection.addEventListener('connectionstatechange', () => {
     const st = c.peerConnection.connectionState;
