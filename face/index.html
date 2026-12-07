@@ -484,13 +484,19 @@ async function startCam(id) {
   stream?.getTracks().forEach(t => t.stop());
   const c = {width:{ideal:1920}, height:{ideal:1080}};
   if (id) c.deviceId = {exact:id};
-  try { stream = await navigator.mediaDevices.getUserMedia({video:c, audio:false}); }
+  const phoneBefore = usingPhone;
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({video:c, audio:false}); }
   catch (e) {
+    if (usingPhone) return;   // the phone took over meanwhile: nothing to report
     if (id) return startCam('');
     setStatus('เปิดกล้องไม่ได้ (' + e.name + ') — อนุญาตกล้องในเบราว์เซอร์ หรือใช้รูปภาพแทน');
     return;
   }
-  video.srcObject = stream; await video.play(); usingPhone = false;
+  // the laptop camera can open slowly; if the phone connected in the meantime, the phone wins
+  if (usingPhone && !phoneBefore) { st.getTracks().forEach(t => t.stop()); return; }
+  stream = st; S.phoneMode = false;
+  video.srcObject = stream; video.play().catch(() => {}); usingPhone = false;
   camSel.querySelector('[value=phone]')?.remove();
   const tr = stream.getVideoTracks()[0];
   S.cam = tr.getSettings().deviceId || id; save();
@@ -503,8 +509,9 @@ async function listCams() {
   camSel.innerHTML = ds.map((d, i) => `<option value="${d.deviceId}">${esc(d.label || 'กล้อง ' + (i + 1))}</option>`).join('')
     || '<option>ไม่พบกล้อง</option>';
   camSel.value = S.cam;
+  if (usingPhone) { camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>'); camSel.value = 'phone'; }
 }
-camSel.onchange = () => { if (camSel.value !== 'phone') startCam(camSel.value); };
+camSel.onchange = () => { if (camSel.value !== 'phone') { usingPhone = false; startCam(camSel.value); } };
 
 /* ---------- phone camera over the web (PeerJS) ---------- */
 const PREFIX = 'facepick-nr-';
@@ -569,7 +576,7 @@ let phoneCall = null, phoneWatch = 0, phoneSt = '', phoneLink = '', okStatusNow 
 const noPicMsg = () => 'เชื่อมแล้วแต่ไม่มีภาพ' + (phoneSt ? ' — ' + phoneSt : ' · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
 function usePhone(s, c) {
   stream?.getTracks().forEach(t => t.stop()); stream = null;
-  usingPhone = true; imageSource = null;
+  usingPhone = true; imageSource = null; S.phoneMode = true; save();
   video.srcObject = s; video.play();
   if (!camSel.querySelector('[value=phone]')) camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>');
   camSel.value = 'phone';
@@ -586,7 +593,6 @@ function usePhone(s, c) {
   video.requestVideoFrameCallback?.(onFrame);
   phoneWatch = setInterval(async () => {
     if (video.srcObject !== s) { clearInterval(phoneWatch); return; }
-    if (document.hidden) { stuck = 0; return; }     // background tab: browsers stop painting, can't judge
     // the call shows up before a network route exists: say so honestly instead of "no picture"
     const ice = c.peerConnection?.iceConnectionState;
     if (ice !== 'connected' && ice !== 'completed') {
@@ -597,6 +603,7 @@ function usePhone(s, c) {
       return;
     }
     routeWait = 0;
+    if (document.hidden) { stuck = 0; return; }     // background tab: browsers stop painting, can't judge frames
     let dec = 0;
     try { (await c.peerConnection?.getStats())?.forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') dec = r.framesDecoded || 0; }); } catch {}
     const now = [shown, dec, video.webkitDecodedFrameCount || 0].join(',');
@@ -701,8 +708,13 @@ function drawBoxes(list, full) {
   });
 }
 
+let lastRaf = 0;
+// if Chrome pauses animation frames (it can wrongly think the window is covered), keep drawing on a timer
+setInterval(() => { if (performance.now() - lastRaf > 400) draw(); }, 100);
 function frame() {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); lastRaf = performance.now(); draw();
+}
+function draw() {
   if (mode === 'live') {
     const [w, h] = srcSize(); if (!w) return;
     if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
@@ -1176,6 +1188,13 @@ $('#clearHist').onclick = () => document.querySelectorAll('#history img').forEac
 
 /* ---------- start ---------- */
 if (!navigator.mediaDevices?.getUserMedia) setStatus('เบราว์เซอร์นี้ใช้กล้องไม่ได้ — ลองเปิดด้วย Chrome หรือ Edge');
+else if (S.phoneMode) {   // used the phone last time: don't open the laptop camera, just wait for the phone
+  listCams().then(() => {
+    if (!camSel.querySelector('[value=phone]')) camSel.insertAdjacentHTML('afterbegin', '<option value="phone">กล้องมือถือ</option>');
+    if (!stream) camSel.value = 'phone';
+  });
+  setStatus('รอกล้องมือถือ · เปิดหน้ากล้องบนมือถือ หรือเลือกกล้องอื่นด้านบน');
+}
 else startCam(S.cam);
 startHost();   // always listen, so a bookmarked phone can reconnect any time
 aiReady.then(() => { if (mode === 'live' && /^กล้อง/.test(statusEl.textContent) && !statusEl.textContent.includes('พร้อมสุ่ม')) statusEl.textContent += ' · พร้อมสุ่ม'; });
