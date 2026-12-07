@@ -191,30 +191,109 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 dialog{background:var(--paper);color:var(--ink);border:none;border-radius:16px;padding:26px 28px;max-width:620px;width:92vw;box-shadow:0 24px 70px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(20,18,15,.6)}
 
-/* ---------- how-to-play infographic ---------- */
-dialog#howto{max-width:1040px;width:94vw;padding:30px 32px 26px;opacity:1;transition:opacity .7s ease,transform .7s ease}
-dialog#howto.out{opacity:0;transform:translateY(8px) scale(.985)}
-dialog#howto::backdrop{background:rgba(20,18,15,.72);transition:opacity .7s}
-#howto .hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:22px}
-#howto .hd h2{margin:0;font-size:28px}
-#howto .hd span{color:var(--mut);font-size:13px}
-#howto ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;counter-reset:st}
-#howto li{position:relative;background:#fffaf2;border:1.5px solid var(--line);border-radius:14px;padding:16px 14px 16px;line-height:1.45;
-  opacity:.38;transform:translateY(6px);transition:opacity .45s,transform .45s,border-color .45s,background .45s}
-#howto li.on{opacity:1;transform:none;border-color:var(--acc);background:#fff;box-shadow:0 10px 28px rgba(200,70,43,.16)}
-#howto li.done{opacity:.85;transform:none}
-#howto li .n{font-weight:600;font-size:13px;color:var(--mut);letter-spacing:.06em}
-#howto li.on .n{color:var(--acc)}
-#howto li svg{display:block;width:64px;height:64px;margin:10px 0 12px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#howto li.on svg{stroke:var(--acc)}
-#howto li b{display:block;font-weight:600;font-size:17px;margin-bottom:4px}
-#howto li p{margin:0;font-size:13.5px;color:#4d473e;line-height:1.55}
-#howto li:not(:last-child)::after{content:"";position:absolute;right:-10px;top:50%;width:8px;height:8px;border-top:1.5px solid var(--line);border-right:1.5px solid var(--line);transform:translateY(-50%) rotate(45deg)}
-#howto .ft{display:flex;align-items:center;gap:14px;margin-top:22px}
+/* ---------- how-to-play: animated infographic, played in time with its narration ---------- */
+dialog#howto{max-width:none;width:min(1100px,96vw);padding:0;overflow:hidden;background:var(--paper);opacity:1;transition:opacity .7s ease,transform .7s ease}
+dialog#howto.out{opacity:0;transform:scale(.985)}
+dialog#howto::backdrop{background:rgba(20,18,15,.82)}
+#howto .scr{position:relative;aspect-ratio:16/8.4;background:radial-gradient(ellipse at 50% 38%,#fffaf2 0,var(--paper) 60%,var(--paper2) 100%)}
+#howto .sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .35s}
+#howto .sc.on{opacity:1}
+#howto .sc svg{width:78%;height:72%;overflow:visible}
+#howto .cap{text-align:center;margin-top:6px}
+#howto .cap .n{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.12em;color:var(--acc);border:1.5px solid var(--acc);border-radius:99px;padding:1px 12px}
+#howto .cap b{display:block;font-size:clamp(24px,3.2vw,38px);font-weight:600;margin:6px 0 2px}
+#howto .cap p{margin:0;font-size:clamp(14px,1.5vw,18px);color:#4d473e}
+#howto .sc.on .cap{animation:hUp .5s ease both}
+#howto .top{position:absolute;left:20px;top:14px;font-weight:600;font-size:15px;color:var(--mut);z-index:2}
+#howto .ft{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--paper);border-top:1px solid var(--line)}
 #howto .bar{flex:1;height:5px;border-radius:9px;background:var(--paper2);overflow:hidden}
 #howto .bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:9px}
+#howto .dots{display:flex;gap:6px}
+#howto .dots span{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .3s,transform .3s}
+#howto .dots span.on{background:var(--acc);transform:scale(1.3)}
 #howto .ft button{height:34px}
-@media (max-width:760px){#howto ol{grid-template-columns:1fr 1fr}#howto li:not(:last-child)::after{display:none}}
+/* 2D cartoon look: thick ink outlines, flat colours, hard offset shadows, a spinning sunburst */
+#howto .scr{overflow:hidden;background:var(--b1,#fff1cc)}
+#howto .scr::before{content:"";position:absolute;left:50%;top:60%;width:230%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;
+  background:repeating-conic-gradient(var(--b1,#fff1cc) 0 9deg,var(--b2,#ffe4a3) 9deg 18deg);animation:hSpin 40s linear infinite}
+@keyframes hSpin{to{rotate:360deg}}
+#howto .cap{display:flex;flex-direction:column;align-items:center}
+#howto .top{display:none}
+#howto .cap .n{transform:rotate(-3deg);background:#fff;border:2.5px solid var(--ink);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+#howto .cap b{display:inline-block;padding:0 12px;background:linear-gradient(transparent 58%,#ffd23f 58% 92%,transparent 92%)}
+#howto .sc.on .cap b{animation:hTada .7s ease .15s both}
+#howto svg .t{font-family:var(--sans);font-weight:600;fill:var(--ink)}
+#howto svg g{transform-box:fill-box;transform-origin:center}
+#howto svg .obj{filter:drop-shadow(5px 6px 0 rgba(36,33,28,.2))}
+@keyframes hTada{0%{opacity:0;transform:scale(.6) rotate(-6deg)}40%{opacity:1;transform:scale(1.12) rotate(3deg)}60%{transform:scale(.96) rotate(-2deg)}80%{transform:scale(1.03) rotate(1deg)}100%{opacity:1;transform:none}}
+@keyframes hUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes hInR{from{opacity:0;transform:translateX(260px)}to{opacity:1;transform:none}}
+@keyframes hInL{from{opacity:0;transform:translateX(-200px) rotate(-8deg)}to{opacity:1;transform:none}}
+@keyframes hPop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.15)}100%{opacity:1;transform:scale(1)}}
+@keyframes hShow{from{opacity:0}to{opacity:1}}
+@keyframes hHide{from{opacity:1}to{opacity:0}}
+@keyframes hScan{0%,100%{transform:translateY(0)}50%{transform:translateY(74px)}}
+@keyframes hSlam{0%{opacity:0;transform:scale(3.4) rotate(-25deg)}60%{opacity:1;transform:scale(.88) rotate(6deg)}100%{opacity:1;transform:scale(1)}}
+@keyframes hShake{0%,100%{transform:none}20%{transform:translate(-9px,3px)}40%{transform:translate(9px,-3px)}60%{transform:translate(-6px,2px)}80%{transform:translate(4px,0)}}
+@keyframes hRing{from{stroke-dashoffset:0}to{stroke-dashoffset:345}}
+@keyframes hPulse{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.2) rotate(8deg)}}
+@keyframes hFall{from{opacity:1;transform:translateY(-40px) rotate(0)}to{opacity:0;transform:translateY(300px) rotate(540deg)}}
+@keyframes hHop2{0%{transform:translateX(0)}14%{transform:translateX(280px)}28%{transform:translateX(560px)}42%{transform:translateX(140px)}56%{transform:translateX(420px)}70%{transform:translateX(280px)}84%,100%{transform:translateX(420px)}}
+@keyframes hWig{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes hBlink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+@keyframes hLook{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+@keyframes hBob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+@keyframes hDrip{0%{opacity:0;transform:translateY(-4px)}20%{opacity:1}100%{opacity:0;transform:translateY(26px)}}
+@keyframes hJump{0%,100%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.08,.9)}50%{transform:translateY(-34px) scale(.95,1.06)}}
+@keyframes hRun{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+@keyframes hLeg{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes hWave{from{transform:rotate(-25deg)}to{transform:rotate(20deg)}}
+@keyframes hHeart{0%{opacity:0;transform:translateY(10px) scale(.4)}25%{opacity:1;transform:translateY(-6px) scale(1.15)}100%{opacity:0;transform:translateY(-70px) scale(.9)}}
+@keyframes hZap{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes hTremble{from{transform:translate(-2px,1px) rotate(-3deg)}to{transform:translate(2px,-1px) rotate(3deg)}}
+@keyframes hSteam{0%{opacity:0;transform:translateY(0) scale(.5)}30%{opacity:1}100%{opacity:0;transform:translateY(-46px) scale(1.4)}}
+@keyframes hTearL{0%{opacity:1;transform:translate(0,0)}50%{transform:translate(-30px,-14px)}100%{opacity:0;transform:translate(-60px,44px)}}
+@keyframes hTearR{0%{opacity:1;transform:translate(0,0)}50%{transform:translate(30px,-14px)}100%{opacity:0;transform:translate(60px,44px)}}
+/* things every scene uses */
+#howto .sc.on .pop{animation:hPop .4s cubic-bezier(.3,1.6,.5,1) both}
+#howto .sc.on .show{animation:hShow .1s both}
+#howto .sc.on .swA{animation:hHide .12s var(--sw,99s) both}
+#howto .sc.on .swB{animation:hShow .12s var(--sw,99s) both}
+#howto .sc.on .bub{animation:hPop .4s cubic-bezier(.3,1.6,.5,1) both,hWig 1.3s ease-in-out infinite}
+#howto .sc.on .bo{animation:hHide .15s var(--o) both}
+#howto .sc .blink{animation:hBlink 2.6s infinite}
+#howto .sc .look{animation:hLook .9s ease-in-out infinite alternate}
+#howto .sc .bob{animation:hBob .45s ease-in-out infinite alternate}
+#howto .sc .drip{animation:hDrip 1s ease-in infinite}
+/* scene 1: the phone jogs in, scans the QR, the PC gets shy */
+#howto .sc.on .s1-pc{animation:hInL .6s ease both}
+#howto .sc.on .s1-phone{animation:hInR .8s cubic-bezier(.2,.8,.2,1) .1s both}
+#howto .sc .run{animation:hRun .16s ease-in-out infinite alternate}
+#howto .sc .legA,#howto .sc .legB{transform-origin:50% 0;animation:hLeg .16s ease-in-out infinite alternate}
+#howto .sc .legB{animation-direction:alternate-reverse}
+#howto .sc .armA{transform-box:fill-box;transform-origin:100% 100%;animation:hWave .25s ease-in-out infinite alternate}
+#howto .sc.on .s1-scan{animation:hScan .45s ease-in-out .7s 2 both}
+#howto .sc.on .heart{animation:hHeart 1.2s ease-out both}
+/* scene 2: the spotlight hops, everyone sweats, one gets caught */
+#howto .sc.on .s2-pick{animation:hHop2 1.9s steps(1,end) .3s both}
+#howto .sc.on .s2-hit{animation:hJump .35s ease-out 2.3s 2}
+/* scene 3: two rivals glare, lightning, VS slams */
+#howto .sc.on .s3-l{animation:hInL .5s ease both}
+#howto .sc.on .s3-r{animation:hInR .5s ease both}
+#howto .sc.on .s3-zap{animation:hShow .1s .3s both,hZap .12s .4s infinite}
+#howto .sc.on .s3-vs{animation:hSlam .55s cubic-bezier(.3,1.4,.5,1) .5s both}
+#howto .sc.on .s3-all{animation:hShake .35s ease .95s both}
+/* scene 4: the question, a steaming head, a panicking timer */
+#howto .sc.on .s4-card{animation:hUp .5s ease both}
+#howto .sc.on .s4-q{animation:hPulse .5s ease-in-out .3s infinite}
+#howto .sc.on .s4-ring{stroke-dasharray:345;animation:hRing 3s linear .3s both}
+#howto .sc.on .s4-timer{animation:hTremble .07s 1.2s infinite alternate}
+#howto .sc .steam{animation:hSteam 1s ease-out infinite}
+/* scene 5: the winner bounces, the loser cries fountains */
+#howto .sc.on .s5-win{animation:hJump .5s ease-out infinite}
+#howto .sc.on .s5-c{transform-box:fill-box;transform-origin:center;animation:hFall 1.8s ease-in both}
+#howto .sc .tearL{animation:hTearL .6s ease-in infinite}
+#howto .sc .tearR{animation:hTearR .6s ease-in infinite}
 dialog h2{font-family:var(--serif);font-weight:600;font-size:24px;margin:0 0 14px}
 dialog h3{font-size:15px;font-weight:600;margin:18px 0 4px}
 dialog p,dialog li{line-height:1.7}
@@ -335,25 +414,20 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
 </dialog>
 
 <dialog id="howto" aria-label="วิธีเล่นสุ่มหน้า">
-  <div class="hd"><h2>วิธีเล่นสุ่มหน้า</h2><span>5 ขั้น · จบแล้วหายไปเอง</span></div>
-  <ol>
-    <li data-t="0"><span class="n">ขั้นที่ 1</span>
-      <svg viewBox="0 0 64 64"><rect x="18" y="6" width="28" height="52" rx="5"/><path d="M28 50h8"/><rect x="24" y="16" width="16" height="16" rx="1"/><path d="M28 20h3v3h-3zM33 25h3v3h-3"/></svg>
-      <b>เชื่อมกล้อง</b><p>เปิดหน้ากล้องบนมือถือใน Chrome แล้วสแกน QR บนจอ</p></li>
-    <li data-t="2.9"><span class="n">ขั้นที่ 2</span>
-      <svg viewBox="0 0 64 64"><circle cx="20" cy="24" r="7"/><circle cx="44" cy="24" r="7"/><path d="M8 50c2-8 7-12 12-12s10 4 12 12M32 50c2-8 7-12 12-12s10 4 12 12"/><path d="M12 12h-4v4M52 12h4v4M12 60H8v-4M52 60h4v-4"/></svg>
-      <b>กดสุ่มคน</b><p>กดปุ่มสุ่มคน หรือ Space · AI หาหน้าทุกคนในห้องแล้วสุ่ม</p></li>
-    <li data-t="6.8"><span class="n">ขั้นที่ 3</span>
-      <svg viewBox="0 0 64 64"><circle cx="14" cy="22" r="7"/><circle cx="50" cy="22" r="7"/><path d="M4 48c1-7 5-11 10-11s9 4 10 11M40 48c1-7 5-11 10-11s9 4 10 11"/><path d="M27 26l3 10 3-10M41 27c-2-2-6-1-6 2s6 2 6 5-4 4-6 2" transform="translate(-6 0)"/></svg>
-      <b>ดวลกัน 2 คน</b><p>สุ่มได้สองคนมาประชันกัน ใครตอบได้ก่อนชนะ</p></li>
-    <li data-t="9.55"><span class="n">ขั้นที่ 4</span>
-      <svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="20"/><path d="M32 36V24M32 36l8 5M26 8h12M32 8v8"/></svg>
-      <b>ตอบคำถาม</b><p>คำถามขึ้นเต็มจอ พร้อมจับเวลาและเพลงลุ้น</p></li>
-    <li data-t="12.9"><span class="n">ขั้นที่ 5</span>
-      <svg viewBox="0 0 64 64"><path d="M20 10h24v12a12 12 0 0 1-24 0z"/><path d="M20 14h-8c0 8 4 12 9 12M44 14h8c0 8-4 12-9 12M32 34v10M22 54h20M26 44h12v10H26z"/></svg>
-      <b>ตัดสิน</b><p>ครูกดเลือกคนที่ตอบถูก แล้วสุ่มรอบต่อไป</p></li>
-  </ol>
-  <div class="ft"><div class="bar"><i id="howBar"></i></div><button class="btn line" id="howSkip">ข้าม <kbd>Esc</kbd></button></div>
+  <div class="scr">
+    <div class="top">วิธีเล่นสุ่มหน้า</div>
+    <section class="sc" data-t="0"><svg viewBox="0 0 800 330" style="--sw:1.7s"></svg>
+      <div class="cap"><span class="n">ขั้นที่ 1</span><b>เชื่อมกล้องมือถือ</b><p>เปิดหน้ากล้องในมือถือด้วย Chrome แล้วสแกน QR บนจอคอม</p></div></section>
+    <section class="sc" data-t="2.9"><svg viewBox="0 0 800 330" style="--sw:2.3s"></svg>
+      <div class="cap"><span class="n">ขั้นที่ 2</span><b>กดสุ่มคน</b><p>กดปุ่มสุ่มคน หรือ Space · AI หาหน้าทุกคนในห้องแล้วสุ่ม</p></div></section>
+    <section class="sc" data-t="6.8"><svg viewBox="0 0 800 330"></svg>
+      <div class="cap"><span class="n">ขั้นที่ 3</span><b>ดวลกัน 2 คน</b><p>สุ่มได้สองคนมาประชันกัน ใครตอบได้ก่อนชนะ</p></div></section>
+    <section class="sc" data-t="9.55"><svg viewBox="0 0 800 330" style="--sw:2.1s"></svg>
+      <div class="cap"><span class="n">ขั้นที่ 4</span><b>ตอบคำถาม</b><p>คำถามขึ้นเต็มจอ พร้อมจับเวลาและเพลงลุ้น</p></div></section>
+    <section class="sc" data-t="12.9"><svg viewBox="0 0 800 330"></svg>
+      <div class="cap"><span class="n">ขั้นที่ 5</span><b>ตัดสินผู้ชนะ</b><p>ครูกดเลือกคนที่ตอบถูก แล้วสุ่มรอบต่อไป</p></div></section>
+  </div>
+  <div class="ft"><div class="dots"><span></span><span></span><span></span><span></span><span></span></div><div class="bar"><i id="howBar"></i></div><button class="btn line" id="howSkip">ข้าม <kbd>Esc</kbd></button></div>
   <audio id="howAudio" src="howto.wav" preload="auto"></audio>
 </dialog>
 <dialog id="help">
@@ -1374,14 +1448,110 @@ if (S.musicAuto && ytId(S.music)) {
 
 /* ---------- how-to-play infographic: plays with its narration, then fades away ---------- */
 {
-  const dlg = $('#howto'), au = $('#howAudio'), steps = [...dlg.querySelectorAll('li')], bar = $('#howBar');
-  let raf = 0, t0 = 0, quietBefore = false, closing = false;
+  const dlg = $('#howto'), au = $('#howAudio'), steps = [...dlg.querySelectorAll('.sc')], dots = [...dlg.querySelectorAll('.dots span')], bar = $('#howBar');
+  /* the five cartoon scenes, drawn once */
+  const INK = '#24211c', SKIN = '#ffe0bf', SH = 'fill="rgba(36,33,28,.16)"';
+  const STK = `stroke="${INK}" stroke-width="5" stroke-linejoin="round"`;
+  const L = (w = 4, c = INK) => `fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+  const eye = (cx, r, pr, pc) => `<circle cx="${cx}" cy="2" r="${r}" fill="#fff" stroke="${INK}" stroke-width="3"/><circle class="${pc}" cx="${cx}" cy="3" r="${pr}" fill="${INK}"/>`;
+  const eyes = (pc = '', r = 9, pr = 4) => `<g class="blink">${eye(-13, r, pr, pc)}${eye(13, r, pr, pc)}</g>`;
+  const FACE = {
+    happy: `${eyes()}<path d="M-13 15Q0 30 13 15Z" fill="${INK}"/>`,
+    look: `${eyes('look')}<path d="M-8 19Q0 25 8 19" ${L()}/>`,
+    shock: `<path d="M-25-17l12-5M25-17l-12-5" ${L()}/>${eye(-13, 11, 3, '')}${eye(13, 11, 3, '')}<ellipse cx="0" cy="24" rx="7" ry="10" fill="${INK}"/>`,
+    angry: `${eyes()}<path d="M-25-12L-4-3M25-12L4-3" ${L(6)}/><path d="M-11 24Q0 15 11 24" ${L()}/>`,
+    worry: `${eyes('look')}<path d="M-23-9L-6-15M23-9L6-15" ${L()}/><path d="M-13 21q3.25-5 6.5 0t6.5 0t6.5 0t6.5 0" ${L()}/>`,
+    joy: `<path d="M-20 4q7-10 14 0M6 4q7-10 14 0" ${L()}/><path d="M-15 13Q0 38 15 13Z" fill="${INK}"/><path d="M-7 25q7-6 14 0q-7 7-14 0" fill="#e0603f"/>`,
+    cry: `<path d="M-21 0h14M7 0h14" ${L()}/><ellipse cx="0" cy="22" rx="13" ry="9" fill="${INK}"/>`,
+    relief: `<path d="M-20 0q7 6 14 0M6 0q7 6 14 0" ${L()}/><path d="M-7 21h14" ${L()}/>`,
+  };
+  const kid = ({x, y, s = 1, col, hair = INK, face = 'happy', faces, extra = '', back = ''}) => {
+    const f = faces ? faces.map(([m, c]) => `<g class="${c}">${FACE[m]}</g>`).join('') : FACE[face];
+    return `<g transform="translate(${x} ${y}) scale(${s})"><g class="kid">${back}
+      <path d="M-48 122C-46 66-26 44 0 44S46 66 48 122Z" fill="${col}" ${STK}/><path d="M-13 47q13 11 26 0" ${L()}/>
+      <circle r="38" fill="${SKIN}" ${STK}/>
+      <path d="M-38-4C-42-46 42-50 38-6C28-24 6-30-10-22C-20-17-30-11-38-4Z" fill="${hair}" ${STK}/>
+      <ellipse cx="-25" cy="16" rx="6" ry="4" fill="#f59a85" opacity=".75"/><ellipse cx="25" cy="16" rx="6" ry="4" fill="#f59a85" opacity=".75"/>
+      ${f}${extra}</g></g>`;
+  };
+  const bub = (x, y, text, w, d, {out, tail = 'l', fs = 22} = {}) => {
+    const h = fs + 22, a = tail === 'r' ? w - 46 : 26, tip = tail === 'r' ? a + 26 : a - 8;
+    const g = `<g transform="translate(${x} ${y})"><g class="bub" style="animation-delay:${d}s,${d + .4}s">
+      <path d="M10 0H${w - 10}Q${w} 0 ${w} 10V${h - 10}Q${w} ${h} ${w - 10} ${h}H${a + 20}L${tip} ${h + 18}L${a} ${h}H10Q0 ${h} 0 ${h - 10}V10Q0 0 10 0Z" fill="#fff" ${STK}/>
+      <text class="t" x="${w / 2}" y="${h / 2 + fs * .36}" text-anchor="middle" font-size="${fs}">${text}</text></g></g>`;
+    return out ? `<g class="bo" style="--o:${out}s">${g}</g>` : g;
+  };
+  const star = (r1, r2, n) => Array.from({length: n * 2}, (_, i) => { const r = i % 2 ? r2 : r1, a = Math.PI * i / n; return (Math.cos(a) * r).toFixed(1) + ',' + (Math.sin(a) * r).toFixed(1); }).join(' ');
+  const drop = (x, y, d = 0) => `<g transform="translate(${x} ${y})"><path class="drip" style="animation-delay:${d}s" d="M0-12C6-2 8 4 0 9C-8 4-6-2 0-12Z" fill="#8fd3f4" stroke="${INK}" stroke-width="3"/></g>`;
+  const QR = `<rect fill="${INK}" width="38" height="38" rx="4"/><rect fill="${INK}" x="82" width="38" height="38" rx="4"/><rect fill="${INK}" y="82" width="38" height="38" rx="4"/>
+    <rect fill="#fffaf2" x="10" y="10" width="18" height="18"/><rect fill="#fffaf2" x="92" y="10" width="18" height="18"/><rect fill="#fffaf2" x="10" y="92" width="18" height="18"/>
+    <rect fill="${INK}" x="52" y="10" width="14" height="14"/><rect fill="${INK}" x="52" y="52" width="22" height="22"/><rect fill="${INK}" x="88" y="62" width="14" height="14"/><rect fill="${INK}" x="62" y="96" width="14" height="14"/><rect fill="${INK}" x="96" y="96" width="24" height="12"/>`;
+  const blush = `<ellipse cx="-25" cy="16" rx="9" ry="5" fill="#f59a85"/><ellipse cx="25" cy="16" rx="9" ry="5" fill="#f59a85"/>`;
+  const heart = (x, y, s, d) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="heart" style="animation-delay:${d}s" d="M0 8C-16-4-10-20 0-10C10-20 16-4 0 8Z" fill="#e0603f" stroke="${INK}" stroke-width="2.5"/></g>`;
+  const S1 = `<ellipse cx="255" cy="296" rx="120" ry="10" ${SH}/><ellipse cx="628" cy="320" rx="80" ry="9" ${SH}/>
+    <g class="s1-pc"><g class="obj"><path d="M255 228v56M200 290h110" ${L(10)}/>
+      <rect x="90" y="28" width="330" height="204" rx="18" fill="#ffd23f" ${STK}/><rect x="108" y="46" width="294" height="168" rx="10" fill="#fffaf2" ${STK}/>
+      <g transform="translate(126 70)">${QR}</g>
+      <g transform="translate(330 120)"><g class="swA">${FACE.look}</g><g class="swB">${blush}${FACE.joy}</g></g></g></g>
+    ${heart(330, 40, 1.2, 1.8)}${heart(375, 20, .9, 2)}${heart(290, 14, .8, 2.15)}
+    <g class="s1-phone"><g class="run">
+      <g class="legA"><path d="M603 278v32" ${L(8)}/><ellipse cx="610" cy="314" rx="13" ry="6" fill="${INK}"/></g>
+      <g class="legB"><path d="M648 278v32" ${L(8)}/><ellipse cx="655" cy="314" rx="13" ry="6" fill="${INK}"/></g>
+      <path class="armA" d="M564 150l-34-30" ${L(8)}/><path d="M686 150l32 28" ${L(8)}/>
+      <g class="obj"><rect x="560" y="40" width="130" height="242" rx="22" fill="#2bb3a3" ${STK}/><rect x="573" y="62" width="104" height="196" rx="10" fill="#fffaf2" ${STK}/>
+        <g transform="translate(625 90) scale(.62)">${FACE.happy}</g>
+        <rect x="590" y="122" width="70" height="96" rx="6" fill="none" stroke="#e0603f" stroke-width="4" stroke-dasharray="12 8"/>
+        <path class="s1-scan" d="M594 132h62" ${L(5, '#e0603f')}/>
+        <g class="pop" style="animation-delay:1.6s"><circle cx="625" cy="172" r="22" fill="#e0603f" ${STK}/><path d="M614 172l8 8 15-16" ${L(5, '#fffaf2')}/></g></g></g></g>
+    <g transform="translate(482 96)"><g class="pop" style="animation-delay:1.55s"><polygon points="${star(52, 34, 10)}" fill="#ffd23f" ${STK}/><text class="t" y="9" text-anchor="middle" font-size="24">ติ๊ง!</text></g></g>
+    ${bub(450, -16, 'ขอสแกนหน่อยน้า', 200, .5, {out: 1.5, tail: 'r'})}${bub(110, -20, 'อุ๊ย เขินนน', 150, 1.85)}`;
+  const X2 = [120, 260, 400, 540, 680], C2 = ['#3fa7d6', '#f78c6b', '#7bc950', '#c77dff', '#ffd23f'], H2 = [INK, '#6b3f22', INK, '#3b2a1e', '#8a5530'];
+  const S2 = `<g class="s2-pick"><g class="pop" style="animation-delay:.25s"><polygon points="92,-60 148,-60 196,232 44,232" fill="#fff6b8" opacity=".8"/></g></g>
+    ${X2.map((x, i) => `<ellipse cx="${x}" cy="232" rx="44" ry="8" ${SH}/><g class="${i === 3 ? 's2-hit' : ''}"><g class="bob obj" style="animation-delay:${-i * .17}s">${kid({x, y: 135, s: .78, col: C2[i], hair: H2[i], faces: [['worry', 'swA'], [i === 3 ? 'shock' : 'relief', 'swB']]})}</g></g><g class="swA">${drop(x + 32, 112, i * .2)}</g>`).join('')}
+    <g class="s2-pick"><g class="pop" style="animation-delay:.25s"><circle cx="120" cy="135" r="50" fill="none" stroke="#e0603f" stroke-width="7" stroke-dasharray="16 10"/></g></g>
+    <g class="show" style="animation-delay:2.35s"><path d="M540 88v-18M515 96l-12-13M565 96l12-13" ${L(6, '#e0603f')}/></g>
+    ${bub(30, -20, 'อย่าเลือกหนูน้า', 190, .3, {out: 2.3})}${bub(560, -20, 'หนูเหรอ?!', 140, 2.45)}${bub(200, -20, 'รอดดด', 110, 2.7)}`;
+  const band = `<path d="M-37-16Q0-28 37-16V-5Q0-17-37-5Z" fill="#e0603f" ${STK}/><path d="M37-12l18-8v16z" fill="#e0603f" ${STK}/>`;
+  const zap = '230,100 290,80 330,118 385,84 425,120 470,86 515,118 570,100';
+  const S3 = `<g class="s3-all"><ellipse cx="175" cy="268" rx="80" ry="10" ${SH}/><ellipse cx="625" cy="268" rx="80" ry="10" ${SH}/>
+    <g class="s3-zap"><polyline points="${zap}" ${L(16)}/><polyline points="${zap}" ${L(8, '#ffd23f')}/></g>
+    <g class="s3-l"><g class="obj">${kid({x: 175, y: 112, s: 1.25, col: '#3fa7d6', face: 'angry', extra: band})}</g></g>
+    <g class="s3-r"><g class="obj">${kid({x: 625, y: 112, s: 1.25, col: '#f78c6b', hair: '#6b3f22', face: 'angry', extra: band})}</g></g>
+    <g transform="translate(400 160)"><g class="s3-vs"><polygon points="${star(100, 66, 14)}" fill="#ffd23f" ${STK}/><circle r="56" fill="#e0603f" ${STK}/>
+      <text class="t" y="22" text-anchor="middle" font-size="62" style="fill:#fffaf2" stroke="${INK}" stroke-width="5" paint-order="stroke">VS</text></g></g>
+    ${bub(50, -24, 'มาเลย!', 120, 1.15)}${bub(560, -24, 'กลัวที่ไหน!', 170, 1.45, {tail: 'r'})}</g>`;
+  const S4 = `<ellipse cx="220" cy="264" rx="160" ry="10" ${SH}/><ellipse cx="500" cy="266" rx="60" ry="9" ${SH}/>
+    <g class="s4-card"><g class="obj" transform="rotate(-3 220 140)"><rect x="50" y="34" width="340" height="210" rx="18" fill="#fffaf2" stroke="${INK}" stroke-width="6"/>
+      <g transform="translate(108 128)"><g class="s4-q"><text class="t" text-anchor="middle" font-size="96" style="fill:#e0603f">?</text></g></g>
+      <path d="M160 100h190M90 165h260M90 205h180" ${L(7)}/></g></g>
+    <g class="obj">${kid({x: 500, y: 150, s: .95, col: '#7bc950', faces: [['worry', 'swA'], ['joy', 'swB']]})}</g>
+    <g class="swA">${[0, 1, 2].map(i => `<g transform="translate(${476 + i * 24} 100)"><circle class="steam" style="animation-delay:${i * .3}s" r="${10 + i * 2}" fill="#fff" stroke="${INK}" stroke-width="3"/></g>`).join('')}${drop(540, 128, .1)}</g>
+    <g class="s4-timer"><g class="obj"><path d="M700 38v16M686 38h28" ${L(6)}/><circle cx="660" cy="64" r="11" fill="#e0603f" ${STK}/><circle cx="740" cy="64" r="11" fill="#e0603f" ${STK}/>
+      <circle cx="700" cy="112" r="55" fill="#fffaf2" ${STK}/>
+      <circle class="s4-ring" cx="700" cy="112" r="55" fill="none" stroke="#e0603f" stroke-width="9" transform="rotate(-90 700 112)"/>
+      <g transform="translate(700 108) scale(.8)">${FACE.worry}</g></g></g>
+    ${bub(420, -20, 'เอ่อ... อ่าาา', 160, .5, {out: 2})}${bub(380, -20, 'ข้าวผัดกะเพรา!', 200, 2.2)}`;
+  const armsUp = c => `<path d="M-36 66L-52-70M36 66L52-70" ${L(18)}/><path d="M-36 66L-52-70M36 66L52-70" ${L(9, c)}/>`;
+  const cup = `<circle cx="-52" cy="-76" r="11" fill="${SKIN}" ${STK}/><circle cx="52" cy="-76" r="11" fill="${SKIN}" ${STK}/>
+    <path d="M-34-124h-16c0 24 10 36 26 36M34-124h16c0 24-10 36-26 36" ${L(6)}/>
+    <path d="M-34-134h68v34a34 34 0 0 1-68 0z" fill="#ffd23f" ${STK}/><path d="M-20-124v22" ${L(5, '#fff')}/><path d="M0-66v14M-18-50h36" ${L(7)}/>`;
+  const CF = ['#e0603f', '#ffd23f', '#2bb3a3', '#c77dff', '#3fa7d6', '#7bc950'];
+  const S5 = Array.from({length: 18}, (_, i) => `<rect class="s5-c" x="${30 + i * 42}" y="${10 + (i * 37) % 70}" width="12" height="20" rx="2" fill="${CF[i % 6]}" stroke="${INK}" stroke-width="2" style="animation-delay:${(i * .07) % .6}s"/>`).join('') + `
+    <ellipse cx="300" cy="288" rx="60" ry="9" ${SH}/><ellipse cx="575" cy="292" rx="58" ry="9" ${SH}/>
+    <g class="s5-win"><g class="obj">${kid({x: 300, y: 162, s: 1, col: '#c77dff', hair: '#6b3f22', face: 'joy', back: armsUp('#c77dff'), extra: cup})}</g></g>
+    <g class="obj">${kid({x: 575, y: 174, s: .95, col: '#3fa7d6', face: 'cry'})}</g>
+    ${[0, 1, 2].map(i => `<circle class="tearL" style="animation-delay:${i * .2}s" cx="560" cy="176" r="6" fill="#8fd3f4" stroke="${INK}" stroke-width="2"/><circle class="tearR" style="animation-delay:${i * .2 + .1}s" cx="590" cy="176" r="6" fill="#8fd3f4" stroke="${INK}" stroke-width="2"/>`).join('')}
+    ${bub(40, -10, 'เย้! ได้คะแนน!', 200, .25, {tail: 'r'})}${bub(600, 0, 'ฮือออ', 110, .5)}`;
+  const BG = [['#fff1cc', '#ffe4a3'], ['#e3f6ee', '#c6ecda'], ['#ffe3d8', '#ffcab6'], ['#e2efff', '#c8dffb'], ['#fff1cc', '#ffd98a']];
+  [S1, S2, S3, S4, S5].forEach((h, i) => { dlg.querySelectorAll('.sc')[i].querySelector('svg').innerHTML = h; });
+  let raf = 0, t0 = 0, quietBefore = false, closing = false, lastCur = -1;
   const now = () => au.duration && !au.paused ? au.currentTime : (performance.now() - t0) / 1000;
   const total = () => au.duration || 14.5;
   function tick() {
     const t = now();
     let cur = 0; steps.forEach((s, i) => { if (t >= +s.dataset.t) cur = i; });
-    steps.forEach((s, i) => { s.classList.toggle('on', i === cur); s.classList.toggle('done', i < cur); });
+    steps.forEach((s, i) => s.classList.toggle('on', i === cur)); dots.forEach((d, i) => d.classList.toggle('on', i === cur));
+    if (cur !== lastCur) { lastCur = cur; dlg.style.setProperty('--b1', BG[cur][0]); dlg.style.setProperty('--b2', BG[cur][1]); }
     bar.style.width = Math.min(100, t / total() * 100) + '%';
     if (t >= total() + 0.4) return finish();
     raf = requestAnimationFrame(tick);
@@ -1389,7 +1559,7 @@ if (S.musicAuto && ytId(S.music)) {
   function open() {
     closing = false; dlg.classList.remove('out');
     quietBefore = musicQuiet; musicDuck(true);   // the song keeps going, just softer under the voice
-    steps.forEach(s => s.classList.remove('on', 'done')); bar.style.width = '0';
+    steps.forEach(s => s.classList.remove('on')); bar.style.width = '0'; lastCur = -1;
     dlg.showModal();
     au.currentTime = 0; t0 = performance.now();
     au.play().catch(() => {});   // no sound file / blocked: the steps still run on the clock
