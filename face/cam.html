@@ -69,7 +69,7 @@ async function openCam() {
     video: {facingMode: {ideal: facing}, width: {ideal: 1920}, height: {ideal: 1080}}});
   v.srcObject = stream; v.play().catch(() => {});
   const tr = stream.getVideoTracks()[0];
-  tr.contentHint = 'detail';   // tell the encoder: keep it sharp, drop frames rather than pixels
+  tr.contentHint = 'motion';
   // camera stops when Android pauses the page or another app grabs it: reopen it
   tr.onended = () => { if (document.visibilityState === 'visible' && !retired) reopenCam(); };
   const sender = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
@@ -92,10 +92,10 @@ async function tune() {
   if (!s) return;
   try {
     const p = s.getParameters(); p.encodings ??= [{}]; if (!p.encodings.length) p.encodings.push({});
-    // send 720p and never let WebRTC shrink it to blocky 360p on a slow start; fps gives way instead
-    p.encodings[0].maxBitrate = 6_000_000; p.encodings[0].maxFramerate = 30;
+    // send at most 720p, let WebRTC balance sharpness vs smoothness (forcing either froze some phones)
+    p.encodings[0].maxBitrate = 4_000_000; p.encodings[0].maxFramerate = 30;
     p.encodings[0].scaleResolutionDownBy = Math.max(1, Math.max(v.videoWidth, v.videoHeight) / 1280);
-    p.degradationPreference = 'maintain-resolution';
+    p.degradationPreference = 'balanced';
     await s.setParameters(p);
   } catch {}
 }
@@ -107,6 +107,16 @@ async function snapJpeg() {
   const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
   return b.arrayBuffer();
 }
+
+// show what is really being sent, so a freeze can be told apart from a slow link
+setInterval(async () => {
+  if (!callOK() || retired) return;
+  let o = null;
+  try { (await call.peerConnection.getStats()).forEach(r => { if (r.type === 'outbound-rtp' && r.kind === 'video') o = r; }); } catch {}
+  if (!o) return;
+  const lim = {bandwidth: ' · เน็ตช้า', cpu: ' · เครื่องไม่ไหว'}[o.qualityLimitationReason] || '';
+  say(`ต่อกับคอมแล้ว · ${o.frameHeight || 0}p · ${Math.round(o.framesPerSecond || 0)} fps${lim}`, o.framesPerSecond > 5 ? 'ok' : 'bad');
+}, 2000);
 
 function scheduleRetry(msg) {
   if (!wantConnected) return;
@@ -132,13 +142,6 @@ async function connect() {
   peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้'));
   peer.on('open', () => {
     const c = call = peer.call(PREFIX + code, stream);
-    // H.264 runs on the phone's hardware encoder: sharper and cooler than software VP8
-    try {
-      const caps = RTCRtpSender.getCapabilities('video').codecs;
-      const h = caps.filter(x => /h264/i.test(x.mimeType));
-      if (h.length) c.peerConnection.getTransceivers().forEach(t => t.sender.track?.kind === 'video' &&
-        t.setCodecPreferences([...h, ...caps.filter(x => !/h264/i.test(x.mimeType))]));
-    } catch {}
     c.on('close', () => { if (call === c) scheduleRetry('หลุด'); });
     c.peerConnection.addEventListener('connectionstatechange', () => {
       if (call !== c) return;

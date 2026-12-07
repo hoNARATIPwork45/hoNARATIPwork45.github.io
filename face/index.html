@@ -400,18 +400,35 @@ async function mainThreadDetector() {
   try { detector = await FaceDetector.createFromOptions(vision, opts('GPU')); }
   catch { detector = await FaceDetector.createFromOptions(vision, opts('CPU')); }
 }
+let restarts = 0;
+// a crashed worker must never leave a spin waiting forever: fail what's pending and start a fresh one
+function failPending(msg) { pending.forEach(p => p.rej(new Error(msg))); pending.clear(); }
+function makeWorker(onReady, onFail) {
+  const w = new Worker(new URL('facewk.js', location.href), {type: 'module'});
+  let ready = false;
+  const died = () => {
+    if (worker !== w) return;
+    w.terminate(); failPending('AI หยุดทำงาน');
+    if (!ready) return onFail();
+    if (++restarts <= 5) { worker = makeWorker(() => {}, () => {}); }   // back in the background, picture keeps flowing
+  };
+  w.onerror = died;
+  w.onmessage = ({data}) => {
+    if (data.ready) { ready = true; return onReady(); }
+    if (data.id == null) return died();
+    const p = pending.get(data.id); pending.delete(data.id);
+    data.error ? p?.rej(new Error(data.error)) : p?.res(data.faces);
+  };
+  return w;
+}
+function restartWorker() {
+  if (!worker) return;
+  const old = worker; worker = null; old.terminate(); failPending('AI ตอบช้าเกินไป');
+  if (++restarts <= 5) worker = makeWorker(() => {}, () => {});
+}
 const aiReady = new Promise((res, rej) => {
   const fallback = () => { worker?.terminate(); worker = null; mainThreadDetector().then(res, rej); };
-  try {
-    worker = new Worker(new URL('facewk.js', location.href), {type: 'module'});
-    worker.onerror = fallback;
-    worker.onmessage = ({data}) => {
-      if (data.ready) return res();
-      if (data.id == null) return fallback();
-      const p = pending.get(data.id); pending.delete(data.id);
-      data.error ? p?.rej(new Error(data.error)) : p?.res(data.faces);
-    };
-  } catch { fallback(); }
+  try { worker = makeWorker(res, fallback); } catch { fallback(); }
 }).then(() => { aiOK = true; })
   .catch(e => { setStatus('โหลด AI ไม่สำเร็จ (ต้องต่ออินเทอร์เน็ตครั้งแรก): ' + e.message); throw e; });
 
@@ -421,10 +438,12 @@ const LEVELS = {1:[1,2,3], 2:[1,2,3,4,6], 3:[1,2,3,4,6,8]};
 async function detectFaces(src, levels) {
   if (!(src.width || src.videoWidth)) return [];   // no picture yet
   if (worker) {
-    const bitmap = await createImageBitmap(src), id = ++wid;
+    const bitmap = await createImageBitmap(src), id = ++wid, w = worker;
     const raw = await new Promise((res, rej) => {
       pending.set(id, {res, rej});
-      worker.postMessage({id, bitmap, levels, minConf: S.minConf}, [bitmap]);
+      w.postMessage({id, bitmap, levels, minConf: S.minConf}, [bitmap]);
+      // never wait forever: a stuck worker is replaced
+      setTimeout(() => { if (pending.has(id)) { if (worker === w) restartWorker(); else { pending.delete(id); rej(new Error('timeout')); } } }, 15000);
     });
     return nms(raw);
   }
@@ -673,12 +692,12 @@ requestAnimationFrame(frame);
 
 // light live preview so the teacher can aim the camera
 setInterval(async () => {
-  if (mode !== 'live' || liveBusy || busy || !aiOK || !view.width) return;
+  if (mode !== 'live' || liveBusy || busy || !aiOK || !worker || !view.width) return;
   liveBusy = true;
   try {
     const [w, h] = srcSize();
     snap.width = w; snap.height = h; drawSource(sctx, w, h);
-    liveFaces = await detectFaces(snap, [1, 3, 5]);
+    liveFaces = await detectFaces(snap, [1, 3, 5]).catch(() => []);
     if (mode === 'live' && !busy) statusEl.dataset.live = liveFaces.length;
     $('#spin').title = `ตอนนี้เห็นประมาณ ${liveFaces.length} หน้า`;
   } finally { liveBusy = false; }
@@ -714,7 +733,8 @@ async function spin(fresh) {
       $('#tip').style.display = 'block';
       setStatus('กำลังหาหน้า…');
       await aiReady;
-      faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2]);
+      try { faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2]); }
+      catch { backToLive(); setStatus('หาหน้าไม่สำเร็จ ลองกดสุ่มอีกครั้ง'); return; }
     }
     const avail = () => faces.map((_, i) => i).filter(i => !faces[i].excluded && !faces[i].inRound && !faces[i].skip && !(S.noRepeat && faces[i].picked));
     let pool = avail();
