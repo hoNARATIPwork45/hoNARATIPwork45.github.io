@@ -480,6 +480,9 @@ function startHost() {
   });
   host.on('disconnected', () => { try { host.reconnect(); } catch {} });
   host.on('call', c => {
+    // a reconnecting phone opens a new call: drop the old one so only one picture is live
+    if (phoneCall && phoneCall !== c) { try { phoneCall.close(); } catch {} }
+    phoneCall = c;
     c.answer();
     c.on('stream', s => usePhone(s, c));
   });
@@ -493,6 +496,7 @@ function startHost() {
     });
   });
 }
+let phoneCall = null, phoneWatch = 0;
 function usePhone(s, c) {
   stream?.getTracks().forEach(t => t.stop()); stream = null;
   usingPhone = true; imageSource = null;
@@ -501,11 +505,27 @@ function usePhone(s, c) {
   camSel.value = 'phone';
   backToLive(); $('#phone').close();
   pState('มือถือเชื่อมต่อแล้ว', true);
-  video.onloadedmetadata = () => setStatus(`กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (aiOK ? ' · พร้อมสุ่ม' : ''));
+  const okStatus = () => setStatus(`กล้องมือถือ · ${video.videoWidth}×${video.videoHeight}` + (aiOK ? ' · พร้อมสุ่ม' : ''));
+  video.onloadedmetadata = video.onresize = () => { if (video.videoWidth > 2) okStatus(); };
+  setStatus('มือถือเชื่อมต่อแล้ว · รอภาพ…');
+  // connected but no frames (phone screen off / page in background / camera busy)
+  clearInterval(phoneWatch);
+  let lastF = -1, stuck = 0;
+  phoneWatch = setInterval(async () => {
+    if (video.srcObject !== s) { clearInterval(phoneWatch); return; }
+    let f = 0;   // frames actually decoded (currentTime keeps ticking even with no picture)
+    try { (await c.peerConnection.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') f = r.framesDecoded || 0; }); } catch {}
+    const moving = f > lastF && lastF >= 0;
+    lastF = f; stuck = moving ? 0 : stuck + 1;
+    if (stuck === 3) setStatus('เชื่อมแล้วแต่ไม่มีภาพ · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
+    if (moving && stuck === 0 && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ/.test($('#status').textContent)) okStatus();
+  }, 1000);
   c.peerConnection.addEventListener('connectionstatechange', () => {
     const st = c.peerConnection.connectionState;
-    if ((st === 'failed' || st === 'disconnected' || st === 'closed') && video.srcObject === s) {
-      setStatus('มือถือหลุด กดเชื่อมต่อบนมือถืออีกครั้ง'); pState('รอมือถือเชื่อมต่อ…');
+    if (video.srcObject !== s) return;
+    if (st === 'disconnected') setStatus('สัญญาณมือถือไม่เสถียร กำลังรอ…');
+    if (st === 'failed' || st === 'closed') {
+      setStatus('มือถือหลุด · มือถือจะต่อใหม่เอง'); pState('รอมือถือเชื่อมต่อ…');
     }
   });
 }

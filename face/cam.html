@@ -48,23 +48,36 @@ let stream = null, peer = null, call = null, data = null, facing = 'environment'
 codeEl.value = new URLSearchParams(location.search).get('c') || localStorage.fpCode || '';
 const say = (t, cls = '') => { st.textContent = t; st.className = cls; };
 
+let wantConnected = false, retryTimer = 0, tries = 0;
+
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
   stream = await navigator.mediaDevices.getUserMedia({audio: false,
     video: {facingMode: {ideal: facing}, width: {ideal: 1920}, height: {ideal: 1080}}});
-  v.srcObject = stream;
+  v.srcObject = stream; v.play().catch(() => {});
   const tr = stream.getVideoTracks()[0];
-  const sender = call?.peerConnection?.getSenders().find(s => s.track?.kind === 'video');
+  // camera stops when Android pauses the page or another app grabs it: reopen it
+  tr.onended = () => { if (document.visibilityState === 'visible') reopenCam(); };
+  const sender = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
   if (sender) { await sender.replaceTrack(tr); tune(); }
 }
+async function reopenCam() {
+  say('กล้องหยุด กำลังเปิดใหม่…', 'bad');
+  try { await openCam(); say(callOK() ? 'ต่อกับคอมแล้ว' : 'กล้องพร้อม', callOK() ? 'ok' : ''); }
+  catch { say('เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); }
+}
+const camOK = () => stream?.getVideoTracks()[0]?.readyState === 'live';
+const callOK = () => call?.peerConnection?.connectionState === 'connected';
 
 async function tune() {
   const s = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
   if (!s) return;
   try {
     const p = s.getParameters(); p.encodings ??= [{}]; if (!p.encodings.length) p.encodings.push({});
-    // smooth motion first; the PC asks for a separate full-quality still when it spins
-    p.encodings[0].maxBitrate = 4_000_000; p.encodings[0].maxFramerate = 30; p.degradationPreference = 'balanced';
+    // light, smooth stream; the PC asks for a separate full-quality still when it spins
+    p.encodings[0].maxBitrate = 2_500_000; p.encodings[0].maxFramerate = 30;
+    p.encodings[0].scaleResolutionDownBy = v.videoWidth > 1280 || v.videoHeight > 1280 ? 1.5 : 1;
+    p.degradationPreference = 'balanced';
     await s.setParameters(p);
   } catch {}
 }
@@ -77,21 +90,36 @@ async function snapJpeg() {
   return b.arrayBuffer();
 }
 
-function connect() {
+function scheduleRetry(msg) {
+  if (!wantConnected) return;
+  clearTimeout(retryTimer);
+  const wait = Math.min(2000 * 2 ** Math.min(tries, 3), 15000); tries++;
+  say(msg + ' · ลองใหม่ใน ' + Math.round(wait / 1000) + ' วิ', 'bad');
+  retryTimer = setTimeout(connect, wait);
+}
+
+async function connect() {
   const code = codeEl.value.trim();
   if (!/^\d{4}$/.test(code)) { say('ใส่รหัส 4 หลักที่ขึ้นบนจอคอม', 'bad'); return; }
-  if (!stream) { say('ยังเปิดกล้องไม่ได้', 'bad'); return; }
+  wantConnected = true; clearTimeout(retryTimer);
+  if (!camOK()) {
+    try { await openCam(); }
+    catch { say('เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); return; }
+  }
   localStorage.fpCode = code;
+  try { call?.close(); } catch {}
   peer?.destroy(); say('กำลังเชื่อมต่อ…');
   peer = new Peer();
-  peer.on('error', e => say(e.type === 'peer-unavailable' ? 'ไม่เจอคอม ตรวจรหัส และเปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้ (' + e.type + ')', 'bad'));
+  peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้'));
   peer.on('open', () => {
-    call = peer.call(PREFIX + code, stream);
-    call.on('close', () => say('หลุด กดเชื่อมต่ออีกครั้ง', 'bad'));
-    call.peerConnection.addEventListener('connectionstatechange', () => {
-      const s = call.peerConnection.connectionState;
-      if (s === 'connected') { say('ต่อกับคอมแล้ว · ' + v.videoWidth + '×' + v.videoHeight, 'ok'); tune(); }
-      if (s === 'failed' || s === 'disconnected') say('หลุด กดเชื่อมต่ออีกครั้ง', 'bad');
+    const c = call = peer.call(PREFIX + code, stream);
+    c.on('close', () => { if (call === c) scheduleRetry('หลุด'); });
+    c.peerConnection.addEventListener('connectionstatechange', () => {
+      if (call !== c) return;
+      const s = c.peerConnection.connectionState;
+      if (s === 'connected') { tries = 0; say('ต่อกับคอมแล้ว · ' + v.videoWidth + '×' + v.videoHeight, 'ok'); tune(); }
+      if (s === 'failed') scheduleRetry('หลุด');
+      if (s === 'disconnected') setTimeout(() => { if (call === c && c.peerConnection.connectionState !== 'connected') scheduleRetry('สัญญาณไม่เสถียร'); }, 4000);
     });
     data = peer.connect(PREFIX + code, {reliable: true});
     data.on('open', () => { sentRot = -1; sendRot(); });
@@ -124,14 +152,21 @@ function sendRot() {
 }
 
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && peer) keepAwake(); });
+// back on screen after the phone slept / switched apps: bring the camera and the link back
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !wantConnected) return;
+  keepAwake();
+  if (!camOK()) await reopenCam();
+  if (!callOK()) connect();
+});
 
-$('#conn').onclick = connect;
+$('#conn').onclick = () => { tries = 0; connect(); };
 $('#flip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; try { await openCam(); } catch (e) { say('สลับกล้องไม่ได้', 'bad'); } };
 
 (async () => {
   if (!window.isSecureContext) { say('ต้องเปิดผ่านลิงก์ https เท่านั้น', 'bad'); return; }
-  try { await openCam(); say('กล้องพร้อม'); } catch (e) { say('เปิดกล้องไม่ได้ กดอนุญาตกล้อง', 'bad'); return; }
+  try { await openCam(); say('กล้องพร้อม'); }
+  catch (e) { say(e.name === 'NotAllowedError' ? 'กดอนุญาตให้ใช้กล้องก่อน' : 'เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); return; }
   if (/^\d{4}$/.test(codeEl.value)) connect();
 })();
 </script>
