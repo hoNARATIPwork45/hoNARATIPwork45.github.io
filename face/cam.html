@@ -116,8 +116,9 @@ async function connect() {
   peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้'));
   peer.on('open', () => {
     const c = call = peer.call(PREFIX + code, stream);
-    // H.264 runs on the phone's hardware encoder: sharper and cooler than software VP8
-    try {
+    // H.264 runs on the phone's hardware encoder: sharper and cooler than software VP8.
+    // Some PCs say they can play H.264 but show nothing: after a 'no picture' restart, stay on VP8.
+    if (localStorage.fpNoH264 !== '1') try {
       const caps = RTCRtpSender.getCapabilities('video').codecs;
       const h = caps.filter(x => /h264/i.test(x.mimeType));
       if (h.length) c.peerConnection.getTransceivers().forEach(t => t.sender.track?.kind === 'video' &&
@@ -135,7 +136,7 @@ async function connect() {
     data.on('open', () => { sentRot = -1; sendRot(); });
     data.on('data', async m => {
       // the PC sees a connected link with no picture: start this side over
-      if (m === 'restart' && document.visibilityState === 'visible') { tries = 0; if (!camOK()) await reopenCam(); connect(); return; }
+      if (m === 'restart' && document.visibilityState === 'visible') { localStorage.fpNoH264 = '1'; tries = 0; if (!camOK()) await reopenCam(); connect(); return; }
       if (m === 'snap') { let buf = null; try { if (camOK() && v.videoWidth) buf = await snapJpeg(); } catch {} data.send({type: 'snap', buf}); }
     });
   });
