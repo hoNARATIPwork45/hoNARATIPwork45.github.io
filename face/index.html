@@ -190,6 +190,31 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 /* dialogs */
 dialog{background:var(--paper);color:var(--ink);border:none;border-radius:16px;padding:26px 28px;max-width:620px;width:92vw;box-shadow:0 24px 70px rgba(0,0,0,.5)}
 dialog::backdrop{background:rgba(20,18,15,.6)}
+
+/* ---------- how-to-play infographic ---------- */
+dialog#howto{max-width:1040px;width:94vw;padding:30px 32px 26px;opacity:1;transition:opacity .7s ease,transform .7s ease}
+dialog#howto.out{opacity:0;transform:translateY(8px) scale(.985)}
+dialog#howto::backdrop{background:rgba(20,18,15,.72);transition:opacity .7s}
+#howto .hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:22px}
+#howto .hd h2{margin:0;font-size:28px}
+#howto .hd span{color:var(--mut);font-size:13px}
+#howto ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;counter-reset:st}
+#howto li{position:relative;background:#fffaf2;border:1.5px solid var(--line);border-radius:14px;padding:16px 14px 16px;line-height:1.45;
+  opacity:.38;transform:translateY(6px);transition:opacity .45s,transform .45s,border-color .45s,background .45s}
+#howto li.on{opacity:1;transform:none;border-color:var(--acc);background:#fff;box-shadow:0 10px 28px rgba(200,70,43,.16)}
+#howto li.done{opacity:.85;transform:none}
+#howto li .n{font-weight:600;font-size:13px;color:var(--mut);letter-spacing:.06em}
+#howto li.on .n{color:var(--acc)}
+#howto li svg{display:block;width:64px;height:64px;margin:10px 0 12px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#howto li.on svg{stroke:var(--acc)}
+#howto li b{display:block;font-weight:600;font-size:17px;margin-bottom:4px}
+#howto li p{margin:0;font-size:13.5px;color:#4d473e;line-height:1.55}
+#howto li:not(:last-child)::after{content:"";position:absolute;right:-10px;top:50%;width:8px;height:8px;border-top:1.5px solid var(--line);border-right:1.5px solid var(--line);transform:translateY(-50%) rotate(45deg)}
+#howto .ft{display:flex;align-items:center;gap:14px;margin-top:22px}
+#howto .bar{flex:1;height:5px;border-radius:9px;background:var(--paper2);overflow:hidden}
+#howto .bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:9px}
+#howto .ft button{height:34px}
+@media (max-width:760px){#howto ol{grid-template-columns:1fr 1fr}#howto li:not(:last-child)::after{display:none}}
 dialog h2{font-family:var(--serif);font-weight:600;font-size:24px;margin:0 0 14px}
 dialog h3{font-size:15px;font-weight:600;margin:18px 0 4px}
 dialog p,dialog li{line-height:1.7}
@@ -218,6 +243,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <symbol id="i-rotate" viewBox="0 0 24 24"><rect x="3.5" y="10" width="10.5" height="10.5" rx="1.5"/><path d="M9 4.5h3.5a6.5 6.5 0 0 1 6.5 6.5v1.5"/><path d="m16.5 10.5 2.5 2.5 2.5-2.5"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 15.5-4.5-4.5L7 19.5"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.2h3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
@@ -235,6 +261,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <div class="spacer"></div>
   <button class="btn line" id="phoneBtn"><svg class="i"><use href="#i-phone"/></svg>เชื่อมกล้องมือถือ</button>
   <button class="btn icon" id="musicBtn" title="เพลงประกอบ (M)" aria-label="เปิดหรือปิดเพลงประกอบ" aria-pressed="false"><svg class="i"><use href="#i-music"/></svg></button>
+  <button class="btn line" id="howBtn" title="ดูวิธีเล่น"><svg class="i"><use href="#i-play"/></svg>วิธีเล่น</button>
   <button class="btn icon" id="helpBtn" title="วิธีใช้" aria-label="วิธีใช้"><svg class="i"><use href="#i-help"/></svg></button>
   <button class="btn icon" id="setBtn" title="ตั้งค่าและคำถาม" aria-label="ตั้งค่าและคำถาม"><svg class="i"><use href="#i-sliders"/></svg></button>
 </header>
@@ -307,6 +334,28 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <div class="foot"><button class="btn line" onclick="this.closest('dialog').close()">ปิด</button></div>
 </dialog>
 
+<dialog id="howto" aria-label="วิธีเล่นสุ่มหน้า">
+  <div class="hd"><h2>วิธีเล่นสุ่มหน้า</h2><span>5 ขั้น · จบแล้วหายไปเอง</span></div>
+  <ol>
+    <li data-t="0"><span class="n">ขั้นที่ 1</span>
+      <svg viewBox="0 0 64 64"><rect x="18" y="6" width="28" height="52" rx="5"/><path d="M28 50h8"/><rect x="24" y="16" width="16" height="16" rx="1"/><path d="M28 20h3v3h-3zM33 25h3v3h-3"/></svg>
+      <b>เชื่อมกล้อง</b><p>เปิดหน้ากล้องบนมือถือใน Chrome แล้วสแกน QR บนจอ</p></li>
+    <li data-t="2.9"><span class="n">ขั้นที่ 2</span>
+      <svg viewBox="0 0 64 64"><circle cx="20" cy="24" r="7"/><circle cx="44" cy="24" r="7"/><path d="M8 50c2-8 7-12 12-12s10 4 12 12M32 50c2-8 7-12 12-12s10 4 12 12"/><path d="M12 12h-4v4M52 12h4v4M12 60H8v-4M52 60h4v-4"/></svg>
+      <b>กดสุ่มคน</b><p>กดปุ่มสุ่มคน หรือ Space · AI หาหน้าทุกคนในห้องแล้วสุ่ม</p></li>
+    <li data-t="6.8"><span class="n">ขั้นที่ 3</span>
+      <svg viewBox="0 0 64 64"><circle cx="14" cy="22" r="7"/><circle cx="50" cy="22" r="7"/><path d="M4 48c1-7 5-11 10-11s9 4 10 11M40 48c1-7 5-11 10-11s9 4 10 11"/><path d="M27 26l3 10 3-10M41 27c-2-2-6-1-6 2s6 2 6 5-4 4-6 2" transform="translate(-6 0)"/></svg>
+      <b>ดวลกัน 2 คน</b><p>สุ่มได้สองคนมาประชันกัน ใครตอบได้ก่อนชนะ</p></li>
+    <li data-t="9.55"><span class="n">ขั้นที่ 4</span>
+      <svg viewBox="0 0 64 64"><circle cx="32" cy="36" r="20"/><path d="M32 36V24M32 36l8 5M26 8h12M32 8v8"/></svg>
+      <b>ตอบคำถาม</b><p>คำถามขึ้นเต็มจอ พร้อมจับเวลาและเพลงลุ้น</p></li>
+    <li data-t="12.9"><span class="n">ขั้นที่ 5</span>
+      <svg viewBox="0 0 64 64"><path d="M20 10h24v12a12 12 0 0 1-24 0z"/><path d="M20 14h-8c0 8 4 12 9 12M44 14h8c0 8-4 12-9 12M32 34v10M22 54h20M26 44h12v10H26z"/></svg>
+      <b>ตัดสิน</b><p>ครูกดเลือกคนที่ตอบถูก แล้วสุ่มรอบต่อไป</p></li>
+  </ol>
+  <div class="ft"><div class="bar"><i id="howBar"></i></div><button class="btn line" id="howSkip">ข้าม <kbd>Esc</kbd></button></div>
+  <audio id="howAudio" src="howto.wav" preload="auto"></audio>
+</dialog>
 <dialog id="help">
   <h2>วิธีใช้</h2>
   <h3>ต่อกล้องมือถือ</h3>
@@ -1322,6 +1371,40 @@ if (S.musicAuto && ytId(S.music)) {
   setTimeout(() => { if (autoArmed && musicOn && !ytPlaying()) musicStop(); }, 4000);   // blocked: show it as off until the first touch
 }
 
+
+/* ---------- how-to-play infographic: plays with its narration, then fades away ---------- */
+{
+  const dlg = $('#howto'), au = $('#howAudio'), steps = [...dlg.querySelectorAll('li')], bar = $('#howBar');
+  let raf = 0, t0 = 0, quietBefore = false, closing = false;
+  const now = () => au.duration && !au.paused ? au.currentTime : (performance.now() - t0) / 1000;
+  const total = () => au.duration || 14.5;
+  function tick() {
+    const t = now();
+    let cur = 0; steps.forEach((s, i) => { if (t >= +s.dataset.t) cur = i; });
+    steps.forEach((s, i) => { s.classList.toggle('on', i === cur); s.classList.toggle('done', i < cur); });
+    bar.style.width = Math.min(100, t / total() * 100) + '%';
+    if (t >= total() + 0.4) return finish();
+    raf = requestAnimationFrame(tick);
+  }
+  function open() {
+    closing = false; dlg.classList.remove('out');
+    quietBefore = musicQuiet; musicDuck(true);   // the song keeps going, just softer under the voice
+    steps.forEach(s => s.classList.remove('on', 'done')); bar.style.width = '0';
+    dlg.showModal();
+    au.currentTime = 0; t0 = performance.now();
+    au.play().catch(() => {});   // no sound file / blocked: the steps still run on the clock
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  function finish() {
+    if (closing) return; closing = true;
+    cancelAnimationFrame(raf);
+    dlg.classList.add('out');
+    setTimeout(() => { au.pause(); if (dlg.open) dlg.close(); dlg.classList.remove('out'); musicDuck(quietBefore); }, 700);
+  }
+  $('#howBtn').onclick = e => { e.currentTarget.blur(); open(); };
+  $('#howSkip').onclick = finish;
+  dlg.addEventListener('cancel', e => { e.preventDefault(); finish(); });   // Esc fades out too
+}
 /* ---------- settings ---------- */
 const bind = (id, key, kind, show) => {
   const el = $(id);
