@@ -98,7 +98,7 @@ async function tune() {
   try {
     const p = s.getParameters(); p.encodings ??= [{}]; if (!p.encodings.length) p.encodings.push({});
     // send at most 720p, let WebRTC balance sharpness vs smoothness (forcing either froze some phones)
-    p.encodings[0].maxBitrate = 4_000_000; p.encodings[0].maxFramerate = 30;
+    p.encodings[0].maxBitrate = 4_000_000; p.encodings[0].maxFramerate = 20;   // fewer frames = more detail in each
     p.encodings[0].scaleResolutionDownBy = Math.max(1, Math.max(v.videoWidth, v.videoHeight) / 1280);
     p.degradationPreference = 'balanced';
     await s.setParameters(p);
@@ -116,8 +116,8 @@ async function snapJpeg() {
 // show what is really being sent, so a freeze can be told apart from a slow link
 setInterval(async () => {
   if (!callOK() || retired) return;
-  let o = null;
-  try { (await call.peerConnection.getStats()).forEach(r => { if (r.type === 'outbound-rtp' && r.kind === 'video') o = r; }); } catch {}
+  let o = null, rep = null;
+  try { rep = await call.peerConnection.getStats(); rep.forEach(r => { if (r.type === 'outbound-rtp' && r.kind === 'video') o = r; }); } catch {}
   if (!o) return;
   // watchdog: connected but nothing leaves the phone -> the camera stalled; reopen it smaller
   const sender = call.peerConnection.getSenders().find(x => x.track?.kind === 'video' || x.track === null);
@@ -128,8 +128,18 @@ setInterval(async () => {
     try { await openCam(); } catch { say('เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่แล้วกดเชื่อมต่อ', 'bad'); }
     return;
   }
-  const lim = {bandwidth: ' · เน็ตช้า', cpu: ' · เครื่องไม่ไหว'}[o.qualityLimitationReason] || '';
-  say(`ต่อกับคอมแล้ว · ส่ง ${o.frameHeight || 0}p ${Math.round(o.framesPerSecond || 0)} fps · กล้อง ${v.videoWidth}×${v.videoHeight}${lim}`, o.framesPerSecond > 5 ? 'ok' : 'bad');
+  const lim = {bandwidth: ' · เน็ตช้า', cpu: ' · มือถือร้อน/ไม่ไหว'}[o.qualityLimitationReason] || '';
+  // which route the video takes: same Wi-Fi (fast) or a relay server (slow, blocky)
+  let route = '', kbps = 0;
+  rep?.forEach(r => {
+    if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') {
+      const lc = rep.get(r.localCandidateId), rc = rep.get(r.remoteCandidateId);
+      const t = [lc?.candidateType, rc?.candidateType];
+      route = t.includes('relay') ? ' · ผ่านเซิร์ฟเวอร์ (ช้า)' : t.every(x => x === 'host') ? ' · Wi-Fi ตรง' : ' · ผ่านเน็ต';
+      kbps = Math.round((r.availableOutgoingBitrate || 0) / 1000);
+    }
+  });
+  say(`ต่อกับคอมแล้ว · ส่ง ${o.frameHeight || 0}p ${Math.round(o.framesPerSecond || 0)} fps${kbps ? ' · ' + (kbps / 1000).toFixed(1) + ' Mbps' : ''}${route}${lim}`, o.framesPerSecond > 5 ? 'ok' : 'bad');
 }, 2000);
 
 function scheduleRetry(msg) {
