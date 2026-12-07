@@ -108,7 +108,9 @@ async function connect() {
     catch { say('เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); return; }
   }
   localStorage.fpCode = code;
-  try { call?.close(); } catch {}
+  // forget the old call first: its 'close' must not count as a drop (that looped: reconnect -> close -> reconnect)
+  const old = call; call = null; data = null;
+  try { old?.close(); } catch {}
   peer?.destroy(); say('กำลังเชื่อมต่อ…');
   peer = new Peer();
   peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้'));
@@ -132,6 +134,8 @@ async function connect() {
     data = peer.connect(PREFIX + code, {reliable: true});
     data.on('open', () => { sentRot = -1; sendRot(); });
     data.on('data', async m => {
+      // the PC sees a connected link with no picture: start this side over
+      if (m === 'restart' && document.visibilityState === 'visible') { tries = 0; if (!camOK()) await reopenCam(); connect(); return; }
       if (m === 'snap') { let buf = null; try { if (camOK() && v.videoWidth) buf = await snapJpeg(); } catch {} data.send({type: 'snap', buf}); }
     });
   });
@@ -168,11 +172,22 @@ document.addEventListener('visibilitychange', async () => {
   if (!callOK()) connect();
 });
 
-$('#conn').onclick = () => { tries = 0; connect(); };
+// only one camera tab: the newest one wins, older tabs step down instead of taking turns kicking each other off the PC
+const me = Math.random(), bc = window.BroadcastChannel ? new BroadcastChannel('facepick-cam') : null;
+if (bc) bc.onmessage = e => {
+  if (e.data?.hi === me || !e.data?.hi) return;
+  wantConnected = false; clearTimeout(retryTimer);
+  try { call?.close(); } catch {} peer?.destroy(); peer = null; call = null;
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
+  say('เปิดหน้ากล้องอีกแท็บอยู่ ใช้แท็บนั้น หรือกดเชื่อมต่อที่นี่', 'bad');
+};
+const claim = () => bc?.postMessage({hi: me});
+$('#conn').onclick = () => { claim(); tries = 0; connect(); };
 $('#flip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; try { await openCam(); } catch (e) { say('สลับกล้องไม่ได้', 'bad'); } };
 
 (async () => {
   if (!window.isSecureContext) { say('ต้องเปิดผ่านลิงก์ https เท่านั้น', 'bad'); return; }
+  claim();
   try { await openCam(); say('กล้องพร้อม'); }
   catch (e) { say(e.name === 'NotAllowedError' ? 'กดอนุญาตให้ใช้กล้องก่อน' : 'เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); return; }
   if (/^\d{4}$/.test(codeEl.value)) connect();

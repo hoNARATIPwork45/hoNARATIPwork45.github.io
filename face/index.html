@@ -506,7 +506,7 @@ camSel.onchange = () => {
 
 /* ---------- phone camera over the web (PeerJS) ---------- */
 const PREFIX = 'facepick-nr-';
-let host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot = 0;
+let idTries = 0, host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot = 0;
 const pState = (t, ok) => { $('#pState').textContent = t; $('#pState').classList.toggle('ok', !!ok); };
 function newCode() { return localStorage.fpCode = String(1000 + Math.floor(Math.random() * 9000)); }
 /* ---------- debug panel (press D) ---------- */
@@ -556,7 +556,7 @@ function startHost() {
   if (host || !window.Peer) return;
   const code = localStorage.fpCode || newCode();
   host = new Peer(PREFIX + code); dlog('host: กำลังต่อเซิร์ฟเวอร์ id=' + PREFIX + code);
-  host.on('open', () => { dlog('host: ต่อเซิร์ฟเวอร์แล้ว');
+  host.on('open', () => { dlog('host: ต่อเซิร์ฟเวอร์แล้ว'); idTries = 0;
     const link = new URL('cam.html?c=' + code, location.href).href;
     $('#pCode').textContent = code; $('#pLink').textContent = link;
     $('#qr').innerHTML = ''; new QRCode($('#qr'), {text: link, width: 200, height: 200});
@@ -565,7 +565,8 @@ function startHost() {
   });
   host.on('error', e => {
     dlog('host error: ' + e.type + ' ' + (e.message || ''));
-    if (e.type === 'unavailable-id') { host.destroy(); host = null; newCode(); setTimeout(startHost, 300); }
+    // after a page reload the server still holds our old id for a while: keep the same code (the phone remembers it)
+    if (e.type === 'unavailable-id') { host.destroy(); host = null; if (++idTries > 10) { idTries = 0; newCode(); } setTimeout(startHost, 2000); }
     else if (e.type === 'network' || e.type === 'server-error' || e.type === 'disconnected') pState('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต');
   });
   host.on('disconnected', () => { dlog('host: หลุดจากเซิร์ฟเวอร์ ต่อใหม่'); try { host.reconnect(); } catch {} });
@@ -590,7 +591,7 @@ function startHost() {
     });
   });
 }
-let phoneCall = null, phoneWatch = 0;
+let phoneCall = null, phoneWatch = 0, lastRestart = 0;
 function usePhone(s, c) {
   if (usingUsb) { try { c.close(); } catch {} return; }   // the cable picture wins
   stream?.getTracks().forEach(t => t.stop()); stream = null;
@@ -613,6 +614,7 @@ function usePhone(s, c) {
     const moving = f > lastF && lastF >= 0;
     lastF = f; stuck = moving ? 0 : stuck + 1;
     if (stuck === 3) setStatus('เชื่อมแล้วแต่ไม่มีภาพ · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
+    if (stuck >= 6 && Date.now() - lastRestart > 20000) { lastRestart = Date.now(); dlog('ไม่มีภาพ ' + stuck + ' วิ: ขอให้มือถือต่อใหม่'); try { phoneData?.open && phoneData.send('restart'); } catch {} }
     if (moving && stuck === 0 && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ/.test($('#status').textContent)) okStatus();
   }, 1000);
   c.peerConnection.addEventListener('connectionstatechange', () => {
