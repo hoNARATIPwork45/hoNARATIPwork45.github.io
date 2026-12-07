@@ -1096,8 +1096,9 @@ $('#setBtn').onclick = () => $('#settings').showModal();
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.target.tagName === 'TEXTAREA') return;
   const k = e.key.toLowerCase(), d = $('#duel');
-  if (k === 'm' && !e.ctrlKey && !e.metaKey) { $('#musicBtn').click(); return; }
-  if (k === 'd' && !e.ctrlKey && !e.metaKey) { dbgToggle(); return; }
+  // e.code is the physical key, so M and D also work with the Thai keyboard layout (ท / ก)
+  if (e.code === 'KeyM' && !e.ctrlKey && !e.metaKey) { $('#musicBtn').click(); return; }
+  if (e.code === 'KeyD' && !e.ctrlKey && !e.metaKey) { dbgToggle(); return; }
   if (phase === 'duel') {
     e.preventDefault();
     if (d.classList.contains('intro')) { if (k === 'enter' || e.code === 'Space') askQuestion(); else if (k === 'escape') $('#dExit').click(); }
