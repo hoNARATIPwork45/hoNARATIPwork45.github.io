@@ -48,7 +48,20 @@ let stream = null, peer = null, call = null, data = null, facing = 'environment'
 codeEl.value = new URLSearchParams(location.search).get('c') || localStorage.fpCode || '';
 const say = (t, cls = '') => { st.textContent = t; st.className = cls; };
 
-let wantConnected = false, retryTimer = 0, tries = 0;
+let wantConnected = false, retryTimer = 0, tries = 0, retired = false;
+
+// only one camera tab may be live: scanning the QR twice opens a second tab, and two tabs
+// fighting over the camera leave both black. The newest tab wins, older ones step aside.
+const me = Math.random().toString(36).slice(2);
+const bc = window.BroadcastChannel ? new BroadcastChannel('facepick-cam') : null;
+function retire() {
+  retired = true; wantConnected = false; clearTimeout(retryTimer);
+  try { call?.close(); } catch {} peer?.destroy(); peer = null;
+  stream?.getTracks().forEach(t => t.stop()); stream = null; v.srcObject = null;
+  say('เปิดกล้องอยู่ในอีกแท็บ ใช้แท็บนั้นแทน', 'bad');
+}
+bc?.addEventListener('message', e => { if (e.data?.hello && e.data.hello !== me && !retired) retire(); });
+function claim() { retired = false; bc?.postMessage({hello: me}); }
 
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
@@ -58,11 +71,15 @@ async function openCam() {
   const tr = stream.getVideoTracks()[0];
   tr.contentHint = 'detail';   // tell the encoder: keep it sharp, drop frames rather than pixels
   // camera stops when Android pauses the page or another app grabs it: reopen it
-  tr.onended = () => { if (document.visibilityState === 'visible') reopenCam(); };
+  tr.onended = () => { if (document.visibilityState === 'visible' && !retired) reopenCam(); };
   const sender = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
   if (sender) { await sender.replaceTrack(tr); tune(); }
 }
+let reopens = [];
 async function reopenCam() {
+  // the camera keeps getting taken away (another tab or app): stop fighting for it
+  const now = Date.now(); reopens = reopens.filter(t => now - t < 30000); reopens.push(now);
+  if (reopens.length > 2) { say('มีแอปหรือแท็บอื่นใช้กล้องอยู่ ปิดแล้วกดเชื่อมต่อ', 'bad'); return; }
   say('กล้องหยุด กำลังเปิดใหม่…', 'bad');
   try { await openCam(); say(callOK() ? 'ต่อกับคอมแล้ว' : 'กล้องพร้อม', callOK() ? 'ok' : ''); }
   catch { say('เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); }
@@ -100,6 +117,7 @@ function scheduleRetry(msg) {
 }
 
 async function connect() {
+  if (retired) return;
   const code = codeEl.value.trim();
   if (!/^\d{4}$/.test(code)) { say('ใส่รหัส 4 หลักที่ขึ้นบนจอคอม', 'bad'); return; }
   wantConnected = true; clearTimeout(retryTimer);
@@ -162,17 +180,19 @@ function sendRot() {
 async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
 // back on screen after the phone slept / switched apps: bring the camera and the link back
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible' || !wantConnected) return;
+  if (document.visibilityState !== 'visible' || !wantConnected || retired) return;
   keepAwake();
   if (!camOK()) await reopenCam();
   if (!callOK()) connect();
 });
 
-$('#conn').onclick = () => { tries = 0; connect(); };
-$('#flip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; try { await openCam(); } catch (e) { say('สลับกล้องไม่ได้', 'bad'); } };
+$('#conn').onclick = () => { tries = 0; reopens = []; claim(); connect(); };
+$('#flip').onclick = async () => { claim(); facing = facing === 'environment' ? 'user' : 'environment'; try { await openCam(); } catch (e) { say('สลับกล้องไม่ได้', 'bad'); } };
 
 (async () => {
   if (!window.isSecureContext) { say('ต้องเปิดผ่านลิงก์ https เท่านั้น', 'bad'); return; }
+  claim();   // tell any older camera tab to let go of the camera first
+  await new Promise(r => setTimeout(r, 400));
   try { await openCam(); say('กล้องพร้อม'); }
   catch (e) { say(e.name === 'NotAllowedError' ? 'กดอนุญาตให้ใช้กล้องก่อน' : 'เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); return; }
   if (/^\d{4}$/.test(codeEl.value)) connect();
