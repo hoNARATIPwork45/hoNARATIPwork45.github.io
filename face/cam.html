@@ -132,7 +132,7 @@ async function connect() {
     data = peer.connect(PREFIX + code, {reliable: true});
     data.on('open', () => { sentRot = -1; sendRot(); });
     data.on('data', async m => {
-      if (m === 'snap') data.send({type: 'snap', buf: await snapJpeg()});
+      if (m === 'snap') { let buf = null; try { if (camOK() && v.videoWidth) buf = await snapJpeg(); } catch {} data.send({type: 'snap', buf}); }
     });
   });
   keepAwake();

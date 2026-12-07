@@ -490,7 +490,8 @@ function startHost() {
     phoneData = d;
     d.on('data', m => {
       if (m?.type === 'rot') { phoneRot = m.deg; liveFaces = []; }
-      if (m?.type === 'snap' && snapWait) {
+      if (m?.type === 'snap' && snapWait && !m.buf) { snapWait(null); snapWait = null; }
+      else if (m?.type === 'snap' && snapWait) {
         createImageBitmap(new Blob([m.buf], {type: 'image/jpeg'})).then(b => { snapWait?.(b); snapWait = null; }).catch(() => { snapWait?.(null); snapWait = null; });
       }
     });
@@ -536,6 +537,21 @@ function phoneStill() {
     snapWait = res; phoneData.send('snap');
     setTimeout(() => { if (snapWait === res) { snapWait = null; res(null); } }, 3000);
   });
+}
+// the phone photo is sharper, but if it came back dark (camera still re-exposing) use the live frame
+function lum(src) {
+  const [w, h] = outSize(src); if (!w) return 0;
+  const c = document.createElement('canvas'); c.width = c.height = 24;
+  const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(src, 0, 0, 24, 24);
+  const d = g.getImageData(0, 0, 24, 24).data; let t = 0;
+  for (let i = 0; i < d.length; i += 4) t += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+  return t / (d.length / 4);
+}
+async function goodStill() {
+  const still = await phoneStill();
+  if (!still || imageSource) return still;
+  const a = lum(still), b = lum(video);
+  return a < 8 || a < b * 0.55 ? null : still;
 }
 $('#phoneBtn').onclick = () => { startHost(); $('#phone').showModal(); };
 $('#refresh').onclick = () => listCams();
@@ -660,7 +676,7 @@ async function spin(fresh) {
     if (fresh) {
       round = [];
       if (!srcSize()[0]) { setStatus('ยังไม่มีภาพจากกล้อง'); return; }
-      grab(await phoneStill()); mode = 'frozen'; hi = -1; faces = [];
+      grab(await goodStill()); mode = 'frozen'; hi = -1; faces = [];
       $('#tip').style.display = 'block';
       setStatus('กำลังหาหน้า…');
       await aiReady;
@@ -670,8 +686,12 @@ async function spin(fresh) {
     let pool = avail();
     if (!pool.length && faces.some(f => f.skip)) { faces.forEach(f => f.skip = false); pool = avail(); }
     if (!pool.length) {
-      setStatus(faces.length ? 'ทุกคนในภาพนี้ถูกเลือกแล้ว กด Space เพื่อถ่ายใหม่'
-        : 'ยังไม่เจอหน้าใคร ลองขยับกล้องหรือเพิ่มแสง หรือคลิกที่หน้าคนเพื่อเพิ่มเอง แล้วกด N');
+      if (!faces.length) {   // nothing to pick from: don't leave the picture stuck on that frame
+        backToLive();
+        setStatus('ยังไม่เจอหน้าใคร ลองขยับกล้องหรือเพิ่มแสง แล้วกดสุ่มอีกครั้ง');
+        return;
+      }
+      setStatus('ทุกคนในภาพนี้ถูกเลือกแล้ว กด Space เพื่อถ่ายใหม่');
       return;
     }
     setStatus(`เจอ ${pool.length} คน · กำลังสุ่ม…`);
