@@ -342,6 +342,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <label for="sDur">เวลาหมุนสุ่ม <b id="sDurV"></b> วินาที</label>
   <input type="range" id="sDur" min="1" max="10" step="0.5">
   <div class="row" style="margin-top:14px"><input type="checkbox" id="sDuel"><label for="sDuel">โหมดดวล: สุ่ม 2 คนมาตอบแข่งกัน</label></div>
+  <div class="row" style="margin-top:8px"><input type="checkbox" id="sPeople"><label for="sPeople">รวมคนที่ไม่ได้มองกล้อง (ก้มหน้า หันข้าง) ช้าขึ้นเล็กน้อย</label></div>
   <div class="row" style="margin-top:8px"><input type="checkbox" id="sNoRep"><label for="sNoRep">สุ่มคนต่อไปไม่ซ้ำคนเดิมในภาพเดียวกัน</label></div>
   <div class="row" style="margin-top:8px"><input type="checkbox" id="sSound"><label for="sSound">เปิดเสียง</label></div>
   <label for="sMusic">เพลงประกอบ <span class="muted">ลิงก์ YouTube · กดปุ่มโน้ตดนตรีด้านบนหรือ M เพื่อเปิด/ปิด</span></label>
@@ -377,7 +378,7 @@ const snap = document.createElement('canvas'), sctx = snap.getContext('2d');
 const tile = document.createElement('canvas'), tctx = tile.getContext('2d', {willReadFrequently:true});
 const statusEl = $('#status'), spinBtn = $('#spin'), camSel = $('#camSel');
 
-const S = Object.assign({duel:true, mirror:false, grid:3, minConf:0.35, duration:4, sound:true, noRepeat:true, showQ:true,
+const S = Object.assign({duel:true, mirror:false, grid:3, minConf:0.35, duration:4, sound:true, noRepeat:true, showQ:true, people:true,
   questions: DEFAULT_Q.join('\n'), cam:'', music:'https://youtu.be/ldjZKkcu5_k', musicVol:40,
   qTime:30, qMusic:'https://youtu.be/_JAMcQyRRIQ'}, JSON.parse(localStorage.facepick || '{}'));
 const save = () => localStorage.facepick = JSON.stringify(S);
@@ -424,15 +425,64 @@ const aiReady = new Promise((res, rej) => {
 
 const LEVELS = {1:[1,2,3], 2:[1,2,3,4,6], 3:[1,2,3,4,6,8]};
 
+// People who don't face the camera (looking down at a tablet, turned away) have no face to find.
+// A second AI finds whole people; each one with no face box gets a box on the head.
+let pworker = null, pready = null, pid = 0;
+const ppending = new Map();
+function peopleAI() {
+  if (pready) return pready;
+  pready = new Promise((res, rej) => {
+    try {
+      pworker = new Worker(new URL('peoplewk.js?v=1', location.href), {type: 'module'});
+      pworker.onerror = () => rej(new Error('people worker'));
+      pworker.onmessage = ({data}) => {
+        if (data.ready) return res();
+        if (data.id == null) return rej(new Error(data.error));
+        const p = ppending.get(data.id); ppending.delete(data.id);
+        data.error ? p?.rej(new Error(data.error)) : p?.res(data.people);
+      };
+    } catch (e) { rej(e); }
+  });
+  pready.catch(e => dlog('หาคนทั้งตัวไม่ได้: ' + e.message));
+  return pready;
+}
+let peopleJob = null;
+function startPeople(src) {   // runs side by side with the face search
+  peopleJob = (async () => {
+    await peopleAI(); const t0 = performance.now();
+    const bitmap = await createImageBitmap(src), id = ++pid;
+    const levels = {1: [1], 2: [1, 2], 3: [1, 2, 3]}[S.grid] || [1, 2];
+    const r = await new Promise((res, rej) => { ppending.set(id, {res, rej}); pworker.postMessage({id, bitmap, levels}, [bitmap]); });
+    dlog(`หาคนทั้งตัว: ${r.length} คน ${Math.round(performance.now() - t0)}ms`); return r;
+  })().catch(() => []);
+}
+async function headsWithoutFace(src, faces) {
+  if (!peopleJob) startPeople(src);
+  const people = await peopleJob; peopleJob = null;
+  const heads = [];
+  for (const p of people) {
+    // someone whose face was already found (face may sit a little above a seated body box)
+    if (faces.some(f => { const cx = f.x + f.w / 2, cy = f.y + f.h / 2;
+      return cx > p.x && cx < p.x + p.w && cy > p.y - p.h * 0.25 && cy < p.y + p.h; })) continue;
+    const s = Math.min(p.w * 0.5, p.h * 0.45);
+    const hb = {x: p.x + p.w / 2 - s / 2, y: p.y + s * 0.1, w: s, h: s, score: p.score, body: true};
+    if (faces.concat(heads).some(f => overlap(f, hb) > 0.2)) continue;
+    heads.push(hb);
+  }
+  return heads;
+}
+aiReady.then(() => { if (S.people) peopleAI(); }).catch(() => {});   // load it early so the first pick isn't slow
+
 // Detect on overlapping tiles at several scales so small (far-away) faces are found too
-async function detectFaces(src, levels) {
+async function detectFaces(src, levels, withPeople = false) {
   if (worker) {
-    const bitmap = await createImageBitmap(src), id = ++wid;
+    const bitmap = await createImageBitmap(src), id = ++wid, t0 = performance.now();
     const raw = await new Promise((res, rej) => {
       pending.set(id, {res, rej});
       worker.postMessage({id, bitmap, levels, minConf: S.minConf}, [bitmap]);
     });
-    return nms(raw);
+    const faces = nms(raw); if (withPeople) dlog(`หาหน้า: ${faces.length} หน้า ${Math.round(performance.now() - t0)}ms`);
+    return withPeople && S.people ? faces.concat(await headsWithoutFace(src, faces)) : faces;
   }
   const W = src.width, H = src.height, out = [];
   for (const g of levels) {
@@ -776,7 +826,8 @@ async function spin(fresh) {
       $('#tip').style.display = 'block';
       setStatus('กำลังหาหน้า…');
       await aiReady;
-      faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2]);
+      if (S.people) startPeople(snap);
+      faces = await detectFaces(snap, LEVELS[S.grid] || LEVELS[2], true);
     }
     const avail = () => faces.map((_, i) => i).filter(i => !faces[i].excluded && !faces[i].inRound && !faces[i].skip && !(S.noRepeat && faces[i].picked));
     let pool = avail();
@@ -1175,6 +1226,7 @@ bind('#sGrid', 'grid', 'num');
 bind('#sConf', 'minConf', 'num', '#sConfV');
 bind('#sDur', 'duration', 'num', '#sDurV');
 bind('#sNoRep', 'noRepeat', 'check');
+bind('#sPeople', 'people', 'check');
 bind('#sDuel', 'duel', 'check');
 bind('#sSound', 'sound', 'check');
 bind('#sMusic', 'music', 'text');
