@@ -353,6 +353,8 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <input type="range" id="sQTime" min="0" max="120" step="5">
   <label for="sQMusic">เพลงตอนจับเวลา <span class="muted">ลิงก์ YouTube · เว้นว่างถ้าไม่ต้องการ</span></label>
   <input type="text" id="sQMusic" style="width:100%" placeholder="https://youtu.be/...">
+  <label for="sTurn">ตัวกลางเชื่อมมือถือ (TURN) <span class="muted">วางลิงก์ API จาก Metered หรือรายการ JSON · ใช้ตอนมือถือกับคอมอยู่คนละเน็ต · ใส่แล้วรีเฟรชหน้า แล้วสแกน QR ใหม่</span></label>
+  <input type="text" id="sTurn" style="width:100%" placeholder="https://ชื่อแอป.metered.live/api/v1/turn/credentials?apiKey=...">
   <div class="foot" style="justify-content:space-between">
     <button class="btn" id="clearHist">ล้างรายชื่อที่ถูกเลือกแล้ว</button>
     <button class="btn primary" style="background:var(--ink);color:var(--paper)" onclick="this.closest('dialog').close()">เสร็จ</button>
@@ -378,7 +380,7 @@ const snap = document.createElement('canvas'), sctx = snap.getContext('2d');
 const tile = document.createElement('canvas'), tctx = tile.getContext('2d', {willReadFrequently:true});
 const statusEl = $('#status'), spinBtn = $('#spin'), camSel = $('#camSel');
 
-const S = Object.assign({duel:true, mirror:false, grid:3, minConf:0.35, duration:4, sound:true, noRepeat:true, showQ:true, people:true,
+const S = Object.assign({duel:true, mirror:false, grid:3, minConf:0.35, duration:4, sound:true, noRepeat:true, showQ:true, people:true, turn:'',
   questions: DEFAULT_Q.join('\n'), cam:'', music:'https://youtu.be/ldjZKkcu5_k', musicVol:40,
   qTime:30, qMusic:'https://youtu.be/_JAMcQyRRIQ'}, JSON.parse(localStorage.facepick || '{}'));
 const save = () => localStorage.facepick = JSON.stringify(S);
@@ -602,12 +604,39 @@ $('#dbgClose').onclick = dbgToggle;
 $('#dbgCopy').onclick = async () => { try { await navigator.clipboard.writeText(await dbgText()); $('#dbgCopy').textContent = 'คัดลอกแล้ว วางในแชทได้เลย'; } catch { $('#dbgCopy').textContent = 'คัดลอกไม่ได้ ถ่ายภาพหน้าจอแทน'; } };
 if (new URLSearchParams(location.search).has('debug')) $('#dbg').classList.add('on');
 
-function startHost() {
-  if (host || !window.Peer) return;
+// Relay (TURN) servers let the phone and the PC meet when they are on different networks, or when a
+// phone hotspot won't let them talk directly. The teacher pastes one link or JSON list once.
+const STUN = [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}];
+const iceCache = new Map();
+async function loadIce(raw) {
+  raw = (raw || '').trim();
+  if (!raw) return STUN;
+  if (iceCache.has(raw)) return iceCache.get(raw);
+  try {
+    let list;
+    if (/^https?:\/\//.test(raw)) {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      list = await (await fetch(raw, {signal: ctl.signal})).json(); clearTimeout(t);
+    } else list = JSON.parse(raw);
+    if (list && !Array.isArray(list)) list = list.iceServers;
+    if (!Array.isArray(list) || !list.length) throw new Error('empty');
+    iceCache.set(raw, STUN.concat(list));
+    return iceCache.get(raw);
+  } catch (e) { console.warn('relay servers', e); return null; }   // null = the pasted value is broken
+}
+let hostStarting = false;
+async function startHost() {
+  if (host || hostStarting || !window.Peer) return;
+  hostStarting = true;
+  let iceServers = await loadIce(S.turn);
+  if (!iceServers) { iceServers = STUN; dlog('ตัวกลาง (TURN) ที่ใส่ไว้ใช้ไม่ได้ ใช้แบบไม่มีตัวกลาง'); }
+  else dlog('ตัวกลาง: ' + (iceServers.length > STUN.length ? 'มี ' + (iceServers.length - STUN.length) + ' ชุด' : 'ไม่มี'));
+  hostStarting = false;
   const code = localStorage.fpCode || newCode();
-  host = new Peer(PREFIX + code); dlog('host: กำลังต่อเซิร์ฟเวอร์ id=' + PREFIX + code);
+  host = new Peer(PREFIX + code, {config: {iceServers}}); dlog('host: กำลังต่อเซิร์ฟเวอร์ id=' + PREFIX + code);
   host.on('open', () => { dlog('host: ต่อเซิร์ฟเวอร์แล้ว'); idTries = 0;
-    const link = new URL('cam.html?c=' + code, location.href).href;
+    // the phone needs the same relay: hand it over in the QR link
+    const link = new URL('cam.html?c=' + code + (S.turn.trim() ? '&t=' + encodeURIComponent(S.turn.trim()) : ''), location.href).href;
     $('#pCode').textContent = code; $('#pLink').textContent = link;
     $('#qr').innerHTML = ''; new QRCode($('#qr'), {text: link, width: 200, height: 200});
     pState(location.protocol === 'https:' ? 'รอมือถือเชื่อมต่อ…'
@@ -1228,6 +1257,7 @@ bind('#sConf', 'minConf', 'num', '#sConfV');
 bind('#sDur', 'duration', 'num', '#sDurV');
 bind('#sNoRep', 'noRepeat', 'check');
 bind('#sPeople', 'people', 'check');
+bind('#sTurn', 'turn', 'text');
 bind('#sDuel', 'duel', 'check');
 bind('#sSound', 'sound', 'check');
 bind('#sMusic', 'music', 'text');

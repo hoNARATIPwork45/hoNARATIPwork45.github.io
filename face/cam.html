@@ -46,9 +46,32 @@ const PREFIX = 'facepick-nr-';
 let stream = null, peer = null, call = null, data = null, facing = 'environment', wake = null;
 
 codeEl.value = new URLSearchParams(location.search).get('c') || localStorage.fpCode || '';
+// relay settings come in the QR link from the PC; remember them for next time
+{ const t = new URLSearchParams(location.search).get('t'); if (t != null) localStorage.fpTurn = t; }
+// Relay (TURN) servers let the phone and the PC meet when they are on different networks, or when a
+// phone hotspot won't let them talk directly. The teacher pastes one link or JSON list once.
+const STUN = [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}];
+const iceCache = new Map();
+async function loadIce(raw) {
+  raw = (raw || '').trim();
+  if (!raw) return STUN;
+  if (iceCache.has(raw)) return iceCache.get(raw);
+  try {
+    let list;
+    if (/^https?:\/\//.test(raw)) {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
+      list = await (await fetch(raw, {signal: ctl.signal})).json(); clearTimeout(t);
+    } else list = JSON.parse(raw);
+    if (list && !Array.isArray(list)) list = list.iceServers;
+    if (!Array.isArray(list) || !list.length) throw new Error('empty');
+    iceCache.set(raw, STUN.concat(list));
+    return iceCache.get(raw);
+  } catch (e) { console.warn('relay servers', e); return null; }   // null = the pasted value is broken
+}
+
 const say = (t, cls = '') => { st.textContent = t; st.className = cls; };
 
-let wantConnected = false, retryTimer = 0, tries = 0;
+let wantConnected = false, retryTimer = 0, tries = 0, connSeq = 0;
 
 async function openCam() {
   stream?.getTracks().forEach(t => t.stop());
@@ -70,13 +93,21 @@ async function reopenCam() {
 const camOK = () => stream?.getVideoTracks()[0]?.readyState === 'live';
 const callOK = () => call?.peerConnection?.connectionState === 'connected';
 
+async function viaRelay() {
+  try {
+    const st = await call.peerConnection.getStats(); let pair = null;
+    st.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+    return !!pair && [st.get(pair.localCandidateId), st.get(pair.remoteCandidateId)].some(c => c?.candidateType === 'relay');
+  } catch { return false; }
+}
 async function tune() {
   const s = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
   if (!s) return;
   try {
     const p = s.getParameters(); p.encodings ??= [{}]; if (!p.encodings.length) p.encodings.push({});
     // send 720p and never let WebRTC shrink it to blocky 360p on a slow start; fps gives way instead
-    p.encodings[0].maxBitrate = 6_000_000; p.encodings[0].maxFramerate = 30;
+    const relayed = await viaRelay();
+    p.encodings[0].maxBitrate = relayed ? 1_500_000 : 6_000_000; p.encodings[0].maxFramerate = relayed ? 15 : 30;
     p.encodings[0].scaleResolutionDownBy = Math.max(1, Math.max(v.videoWidth, v.videoHeight) / 1280);
     p.degradationPreference = 'maintain-resolution';
     await s.setParameters(p);
@@ -111,8 +142,11 @@ async function connect() {
   // forget the old call first: its 'close' must not count as a drop (that looped: reconnect -> close -> reconnect)
   const old = call; call = null; data = null;
   try { old?.close(); } catch {}
-  peer?.destroy(); say('กำลังเชื่อมต่อ…');
-  peer = new Peer();
+  peer?.destroy(); peer = null; say('กำลังเชื่อมต่อ…');
+  const my = ++connSeq;
+  const iceServers = (await loadIce(localStorage.fpTurn)) || STUN;
+  if (!wantConnected || my !== connSeq) return;   // a newer connect() took over while we waited
+  peer = new Peer({config: {iceServers}});
   peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้'));
   peer.on('open', () => {
     const c = call = peer.call(PREFIX + code, stream);
@@ -128,7 +162,7 @@ async function connect() {
     c.peerConnection.addEventListener('connectionstatechange', () => {
       if (call !== c) return;
       const s = c.peerConnection.connectionState;
-      if (s === 'connected') { tries = 0; say('ต่อกับคอมแล้ว · ' + v.videoWidth + '×' + v.videoHeight, 'ok'); tune(); }
+      if (s === 'connected') { tries = 0; tune(); viaRelay().then(r => say('ต่อกับคอมแล้ว' + (r ? ' ผ่านตัวกลาง' : '') + ' · ' + v.videoWidth + '×' + v.videoHeight, 'ok')); }
       if (s === 'failed') scheduleRetry('หลุด');
       if (s === 'disconnected') setTimeout(() => { if (call === c && c.peerConnection.connectionState !== 'connected') scheduleRetry('สัญญาณไม่เสถียร'); }, 4000);
     });
