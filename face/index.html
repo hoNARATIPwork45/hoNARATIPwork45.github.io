@@ -511,11 +511,15 @@ const PREFIX = 'facepick-nr-';
 let host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot = 0;
 const pState = (t, ok) => { $('#pState').textContent = t; $('#pState').classList.toggle('ok', !!ok); };
 function newCode() { return localStorage.fpCode = String(1000 + Math.floor(Math.random() * 9000)); }
+let idTries = 0;
+// give the code back the moment this page closes, so a reload can take it again right away
+addEventListener('pagehide', () => { try { host?.destroy(); } catch {} });
 function startHost() {
   if (host || !window.Peer) return;
   const code = localStorage.fpCode || newCode();
   host = new Peer(PREFIX + code);
   host.on('open', () => {
+    idTries = 0;
     const link = new URL('cam.html?c=' + code, location.href).href;
     $('#pCode').textContent = code; $('#pLink').textContent = link;
     $('#qr').innerHTML = ''; new QRCode($('#qr'), {text: link, width: 200, height: 200});
@@ -523,7 +527,14 @@ function startHost() {
       : 'หน้านี้เปิดจากไฟล์ในเครื่อง มือถือจะเปิดลิงก์นี้ไม่ได้ ให้เปิดจากเว็บออนไลน์แทน');
   });
   host.on('error', e => {
-    if (e.type === 'unavailable-id') { host.destroy(); host = null; newCode(); setTimeout(startHost, 300); }
+    if (e.type === 'unavailable-id') {
+      // after a reload the server keeps our old code for a while: wait for it instead of changing it,
+      // so a phone that already has this code (bookmark, open tab) still finds us
+      host.destroy(); host = null;
+      if (++idTries > 20) { idTries = 0; newCode(); }
+      pState('กำลังจองรหัสเดิม รอสักครู่…');
+      setTimeout(startHost, 3000);
+    }
     else if (e.type === 'network' || e.type === 'server-error' || e.type === 'disconnected') pState('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต');
   });
   host.on('disconnected', () => { try { host.reconnect(); } catch {} });

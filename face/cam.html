@@ -145,7 +145,7 @@ setInterval(async () => {
 function scheduleRetry(msg) {
   if (!wantConnected) return;
   clearTimeout(retryTimer);
-  const wait = Math.min(2000 * 2 ** Math.min(tries, 3), 15000); tries++;
+  const wait = Math.min(2000 + 1000 * tries, 5000); tries++;   // keep trying often: the PC may just be reloading
   say(msg + ' · ลองใหม่ใน ' + Math.round(wait / 1000) + ' วิ', 'bad');
   retryTimer = setTimeout(connect, wait);
 }
@@ -161,15 +161,17 @@ async function connect() {
   }
   localStorage.fpCode = code;
   try { call?.close(); } catch {}
-  peer?.destroy(); say('กำลังเชื่อมต่อ…');
+  peer?.destroy(); say('1/3 กำลังต่อเซิร์ฟเวอร์…');
   peer = new Peer();
   peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้าสุ่มหน้าบนคอมไว้' : 'เชื่อมต่อไม่ได้'));
   peer.on('open', () => {
+    say('2/3 กำลังเรียกคอม รหัส ' + code + '…');
     const c = call = peer.call(PREFIX + code, stream);
     c.on('close', () => { if (call === c) scheduleRetry('หลุด'); });
     c.peerConnection.addEventListener('connectionstatechange', () => {
       if (call !== c) return;
       const s = c.peerConnection.connectionState;
+      if (s === 'connecting') say('3/3 เจอคอมแล้ว กำลังส่งภาพ…');
       if (s === 'connected') { tries = 0; say('ต่อกับคอมแล้ว · ' + v.videoWidth + '×' + v.videoHeight, 'ok'); tune(); }
       if (s === 'failed') scheduleRetry('หลุด');
       if (s === 'disconnected') setTimeout(() => { if (call === c && c.peerConnection.connectionState !== 'connected') scheduleRetry('สัญญาณไม่เสถียร'); }, 4000);
