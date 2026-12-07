@@ -135,7 +135,7 @@ setInterval(async () => {
     if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') {
       const lc = rep.get(r.localCandidateId), rc = rep.get(r.remoteCandidateId);
       const t = [lc?.candidateType, rc?.candidateType];
-      route = t.includes('relay') ? ' · ผ่านเซิร์ฟเวอร์ (ช้า)' : t.every(x => x === 'host') ? ' · Wi-Fi ตรง' : ' · ผ่านเน็ต';
+      route = t.includes('relay') ? ' · ผ่านเซิร์ฟเวอร์ (ช้า)' : t.every(x => x === 'host') ? ' · ต่อตรง' : ' · ผ่านเน็ต';
       kbps = Math.round((r.availableOutgoingBitrate || 0) / 1000);
     }
   });

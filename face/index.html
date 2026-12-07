@@ -542,7 +542,7 @@ function startHost() {
         phoneSt = `มือถือ: ${m.t}` + (m.cam !== 'live' ? ` · กล้อง ${m.cam}` : '') + (m.muted ? ' · กล้องไม่ส่งภาพ' : '') + (m.vis !== 'visible' ? ' · หน้ากล้องไม่ได้เปิดอยู่' : '');
         if (/ไม่มีภาพ|รอภาพ/.test(statusEl.textContent)) setStatus(noPicMsg());
         else if (/^กล้องมือถือ/.test(statusEl.textContent)) {
-          phoneLink = (m.t.match(/(\d+(\.\d)? Mbps)?( · (Wi-Fi ตรง|ผ่านเน็ต|ผ่านเซิร์ฟเวอร์ \(ช้า\)))?( · (เน็ตช้า|มือถือร้อน\/ไม่ไหว))?$/) || [''])[0].replace(/^ · /, '');
+          phoneLink = (m.t.match(/(\d+(\.\d)? Mbps)?( · (ต่อตรง|ผ่านเน็ต|ผ่านเซิร์ฟเวอร์ \(ช้า\)))?( · (เน็ตช้า|มือถือร้อน\/ไม่ไหว))?$/) || [''])[0].replace(/^ · /, '');
           okStatusNow?.();
         }
       }
