@@ -30,6 +30,11 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 .btn:hover{background:var(--paper2)}
 .btn.icon{width:36px;padding:0;justify-content:center}
 .btn.on{background:var(--ink);color:var(--paper)}
+#music{position:absolute;right:16px;bottom:16px;width:192px;height:108px;border-radius:10px;overflow:hidden;
+  box-shadow:0 6px 24px rgba(0,0,0,.45);opacity:.55;transition:opacity .2s;z-index:3}
+#music:hover{opacity:1}
+#music.off{display:none}
+#music iframe{width:100%;height:100%;border:0;display:block}
 .btn.line{border-color:var(--line);background:#fffaf2}
 .btn.line:hover{border-color:var(--ink)}
 .sep{width:1px;height:22px;background:var(--line);margin:0 6px}
@@ -131,6 +136,17 @@ select{background:#fffaf2;border:1px solid var(--line);border-radius:8px;padding
 /* question */
 #duel .q{position:absolute;left:50%;top:9vh;width:min(1200px,86vw);transform:translateX(-50%);text-align:center;opacity:0;pointer-events:none;transition:opacity .4s}
 #duel .ql{display:inline-block;font-size:15px;letter-spacing:.12em;color:#e9b949;border:1px solid rgba(233,185,73,.5);border-radius:999px;padding:3px 14px;margin-bottom:18px}
+#dTimer{display:none;align-items:center;gap:16px;width:min(560px,70vw);margin:26px auto 0}
+#duel.ask #dTimer.run{display:flex}
+#dSec{font-weight:600;font-size:clamp(30px,3.6vw,52px);min-width:2.2em;color:#f4efe6;font-variant-numeric:tabular-nums}
+#dTimer i{flex:1;height:10px;border-radius:99px;background:rgba(244,239,230,.15);overflow:hidden}
+#dBar{display:block;height:100%;width:100%;background:#e9b949;border-radius:99px;transform-origin:left}
+#dTimer.hurry #dSec{color:#e0603f;animation:pulse .5s ease-in-out infinite alternate}
+#dTimer.hurry #dBar{background:#e0603f}
+#dTimer.over #dSec{color:#e0603f;font-size:clamp(24px,2.6vw,38px)}
+@keyframes pulse{to{transform:scale(1.18)}}
+#music .pl{width:100%;height:100%}
+#music .pl.hide{display:none}
 #dQ{font-weight:500;font-size:clamp(34px,5.4vw,84px);line-height:1.28}
 #dQ span{display:inline-block;white-space:pre;animation:word .55s cubic-bezier(.2,.9,.2,1) both}
 @keyframes word{from{opacity:0;transform:translateY(.5em) scale(.9);filter:blur(6px)}}
@@ -201,6 +217,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.2h3"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.5c3.5 0 4.5 10 8 10H21"/><path d="M3 17h3.5c1.4 0 2.4-1.6 3.2-3.5M13.3 10.5C14.1 8.6 15.1 7 16.5 7H21"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/></symbol>
 </svg>
 
@@ -214,6 +231,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <label class="btn icon" title="ใช้รูปภาพแทนกล้อง" aria-label="ใช้รูปภาพแทนกล้อง"><svg class="i"><use href="#i-image"/></svg><input type="file" id="file" accept="image/*" hidden></label>
   <div class="spacer"></div>
   <button class="btn line" id="phoneBtn"><svg class="i"><use href="#i-phone"/></svg>เชื่อมกล้องมือถือ</button>
+  <button class="btn icon" id="musicBtn" title="เพลงประกอบ (M)" aria-label="เปิดหรือปิดเพลงประกอบ" aria-pressed="false"><svg class="i"><use href="#i-music"/></svg></button>
   <button class="btn icon" id="helpBtn" title="วิธีใช้" aria-label="วิธีใช้"><svg class="i"><use href="#i-help"/></svg></button>
   <button class="btn icon" id="setBtn" title="ตั้งค่าและคำถาม" aria-label="ตั้งค่าและคำถาม"><svg class="i"><use href="#i-sliders"/></svg></button>
 </header>
@@ -222,6 +240,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <canvas id="view"></canvas>
   <div class="chip" id="status">กำลังเริ่ม…</div>
   <div class="chip" id="tip">คลิกที่กรอบเพื่อตัดคนนั้นออก · คลิกที่ว่างเพื่อเพิ่มหน้าเอง</div>
+  <div id="music" class="off"><div class="pl" id="plBg"><div id="ytp"></div></div><div class="pl hide" id="plQ"><div id="ytq"></div></div></div>
   <button id="spin"><svg class="i" style="width:22px;height:22px"><use href="#i-shuffle"/></svg>สุ่มคน<kbd>Space</kbd></button>
 </div>
 
@@ -252,7 +271,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <div class="rays"></div>
   <div class="bg bgL"></div><div class="bg bgR"></div>
   <div class="speed"></div>
-  <div class="q"><div class="ql">คำถาม</div><div id="dQ"></div></div>
+  <div class="q"><div class="ql">คำถาม</div><div id="dQ"></div><div id="dTimer"><b id="dSec"></b><i><s id="dBar"></s></i></div></div>
   <div class="p L"><div class="fighter" id="fA"></div><div class="who">ผู้ท้าชิง 1</div><button class="ok" data-w="0">ตอบถูก <kbd>1</kbd></button></div>
   <div class="p R"><div class="fighter" id="fB"></div><div class="who">ผู้ท้าชิง 2</div><button class="ok" data-w="1">ตอบถูก <kbd>2</kbd></button></div>
   <div class="vs">VS</div>
@@ -297,7 +316,7 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <h3>โหมดดวล</h3>
   <p>สุ่มได้คนแรก กดยืนยันหรือสลับคน แล้วสุ่มคนที่สองแบบเดียวกัน จากนั้นจะขึ้นฉาก VS และคำถามเต็มจอ ใครตอบถูกให้ครูกดเลือกเอง</p>
   <h3>ปุ่มลัด</h3>
-  <p><kbd>Space</kbd> ถ่ายใหม่แล้วสุ่ม &nbsp; <kbd>Enter</kbd> ยืนยัน &nbsp; <kbd>S</kbd> สลับคน &nbsp; <kbd>1</kbd> <kbd>2</kbd> คนที่ตอบถูก &nbsp; <kbd>0</kbd> ไม่มีใครถูก &nbsp; <kbd>Q</kbd> เปลี่ยนคำถาม &nbsp; <kbd>Esc</kbd> กลับไปที่กล้อง</p>
+  <p><kbd>Space</kbd> ถ่ายใหม่แล้วสุ่ม &nbsp; <kbd>Enter</kbd> ยืนยัน &nbsp; <kbd>S</kbd> สลับคน &nbsp; <kbd>1</kbd> <kbd>2</kbd> คนที่ตอบถูก &nbsp; <kbd>0</kbd> ไม่มีใครถูก &nbsp; <kbd>Q</kbd> เปลี่ยนคำถาม &nbsp; <kbd>M</kbd> เปิด/ปิดเพลง &nbsp; <kbd>Esc</kbd> กลับไปที่กล้อง</p>
   <p class="muted">ภาพประมวลผลในเครื่องนี้เท่านั้น ไม่มีการอัปโหลด</p>
   <div class="foot"><button class="btn line" onclick="this.closest('dialog').close()">ปิด</button></div>
 </dialog>
@@ -320,6 +339,14 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <div class="row" style="margin-top:14px"><input type="checkbox" id="sDuel"><label for="sDuel">โหมดดวล: สุ่ม 2 คนมาตอบแข่งกัน</label></div>
   <div class="row" style="margin-top:8px"><input type="checkbox" id="sNoRep"><label for="sNoRep">สุ่มคนต่อไปไม่ซ้ำคนเดิมในภาพเดียวกัน</label></div>
   <div class="row" style="margin-top:8px"><input type="checkbox" id="sSound"><label for="sSound">เปิดเสียง</label></div>
+  <label for="sMusic">เพลงประกอบ <span class="muted">ลิงก์ YouTube · กดปุ่มโน้ตดนตรีด้านบนหรือ M เพื่อเปิด/ปิด</span></label>
+  <input type="text" id="sMusic" style="width:100%" placeholder="https://youtu.be/...">
+  <label for="sMusicVol">ความดังเพลง <b id="sMusicVolV"></b> <span class="muted">ตอนขึ้นคำถามจะเบาลงเอง</span></label>
+  <input type="range" id="sMusicVol" min="5" max="100" step="5">
+  <label for="sQTime">เวลาตอบคำถาม <b id="sQTimeV"></b> วินาที <span class="muted">0 = ไม่จับเวลา</span></label>
+  <input type="range" id="sQTime" min="0" max="120" step="5">
+  <label for="sQMusic">เพลงตอนจับเวลา <span class="muted">ลิงก์ YouTube · เว้นว่างถ้าไม่ต้องการ</span></label>
+  <input type="text" id="sQMusic" style="width:100%" placeholder="https://youtu.be/...">
   <div class="foot" style="justify-content:space-between">
     <button class="btn" id="clearHist">ล้างรายชื่อที่ถูกเลือกแล้ว</button>
     <button class="btn primary" style="background:var(--ink);color:var(--paper)" onclick="this.closest('dialog').close()">เสร็จ</button>
@@ -346,7 +373,8 @@ const tile = document.createElement('canvas'), tctx = tile.getContext('2d', {wil
 const statusEl = $('#status'), spinBtn = $('#spin'), camSel = $('#camSel');
 
 const S = Object.assign({duel:true, mirror:false, grid:2, minConf:0.5, duration:4, sound:true, noRepeat:true, showQ:true,
-  questions: DEFAULT_Q.join('\n'), cam:''}, JSON.parse(localStorage.facepick || '{}'));
+  questions: DEFAULT_Q.join('\n'), cam:'', music:'https://youtu.be/ldjZKkcu5_k', musicVol:40,
+  qTime:30, qMusic:'https://youtu.be/_JAMcQyRRIQ'}, JSON.parse(localStorage.facepick || '{}'));
 const save = () => localStorage.facepick = JSON.stringify(S);
 
 let mode = 'live';          // 'live' | 'frozen'
@@ -813,13 +841,15 @@ function startDuel() {
   whoosh(); setTimeout(boom, 1000);
   setStatus('ดวลกัน!');
   clearTimeout(duelTimer); duelTimer = setTimeout(askQuestion, 2900);
+  if (+S.qTime) prepQSong();
 }
 function askQuestion() {
   clearTimeout(duelTimer);
   const d = $('#duel');
   if (phase !== 'duel' || !d.classList.contains('intro')) return;
-  d.className = 'ask';
+  d.className = 'ask'; musicDuck(true);
   setDuelQ(pickQuestion() || 'พร้อมไหม?');
+  startQTimer();
   beep(520, .2, 'triangle', .1); beep(780, .25, 'triangle', .1, .12);
 }
 function setDuelQ(q) {
@@ -833,6 +863,7 @@ function setDuelQ(q) {
 function judge(w) {
   const d = $('#duel');
   if (phase !== 'duel' || !d.classList.contains('ask')) return;
+  stopQTimer(); musicDuck(false);
   d.className = 'done ' + (w === 0 ? 'winA' : w === 1 ? 'winB' : 'none');
   $('#fA').className = 'fighter ' + (w === 0 ? 'win' : 'lose');
   $('#fB').className = 'fighter ' + (w === 1 ? 'win' : 'lose');
@@ -843,6 +874,7 @@ function judge(w) {
   } else beep(196, .35, 'sawtooth', .05);
 }
 function endDuel(next) {
+  stopQTimer(); musicDuck(false);
   clearTimeout(duelTimer);
   $('#duel').className = 'hidden';
   round.forEach(p => { faces[p.i].picked = true; addHistory(p.url); });
@@ -868,8 +900,9 @@ function boom() {
 $('#duel').addEventListener('click', e => { if ($('#duel').classList.contains('intro')) askQuestion(); });
 document.querySelectorAll('#duel .ok').forEach(b => b.onclick = () => judge(+b.dataset.w));
 $('#dNone').onclick = () => judge(-1);
-$('#dNewQ').onclick = () => setDuelQ(pickQuestion());
-$('#dExit').onclick = () => { $('#duel').className = 'hidden'; cancelRound(); backToLive(); };
+const newDuelQ = () => { setDuelQ(pickQuestion()); startQTimer(); };   // new question = fresh clock
+$('#dNewQ').onclick = newDuelQ;
+$('#dExit').onclick = () => { stopQTimer(); musicDuck(false); $('#duel').className = 'hidden'; cancelRound(); backToLive(); };
 $('#dNext').onclick = () => endDuel(true);
 $('#dBack').onclick = () => endDuel(false);
 $('#swap').onclick = swapPick;
@@ -944,12 +977,13 @@ $('#setBtn').onclick = () => $('#settings').showModal();
 document.addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || e.target.tagName === 'TEXTAREA') return;
   const k = e.key.toLowerCase(), d = $('#duel');
+  if (k === 'm' && !e.ctrlKey && !e.metaKey) { $('#musicBtn').click(); return; }
   if (phase === 'duel') {
     e.preventDefault();
     if (d.classList.contains('intro')) { if (k === 'enter' || e.code === 'Space') askQuestion(); else if (k === 'escape') $('#dExit').click(); }
     else if (d.classList.contains('ask')) {
       if (k === '1') judge(0); else if (k === '2') judge(1); else if (k === '0') judge(-1);
-      else if (k === 'q') setDuelQ(pickQuestion()); else if (k === 'escape') $('#dExit').click();
+      else if (k === 'q') newDuelQ(); else if (k === 'escape') $('#dExit').click();
     }
     else if (d.classList.contains('done')) { if (e.code === 'Space' || k === 'enter') endDuel(true); else if (k === 'escape') endDuel(false); }
     return;
@@ -966,6 +1000,94 @@ document.addEventListener('keydown', e => {
   else if (k === 'q') { if (!$('#win').classList.contains('hidden')) $('#qText').textContent = pickQuestion(); }
   else if (k === 'escape') backToLive();
 });
+
+/* ---------- background music (YouTube embed) ---------- */
+let yt = null, ytReady = null, ytVid = '', musicOn = false, musicQuiet = false;
+const ytId = u => (String(u).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/) || [])[1] || (/^[\w-]{11}$/.test(u) ? u : '');
+function loadYT() {
+  return ytReady ??= new Promise(res => {
+    window.onYouTubeIframeAPIReady = res;
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+  });
+}
+function musicVol() { yt?.setVolume?.(Math.round(S.musicVol * (musicQuiet ? 0.35 : 1))); }
+function musicDuck(q) { musicQuiet = q; musicVol(); }
+async function musicPlay() {
+  const id = ytId(S.music);
+  if (!id) { setStatus('ใส่ลิงก์ YouTube ของเพลงในตั้งค่าก่อน'); return; }
+  musicOn = true; $('#musicBtn').classList.add('on'); $('#musicBtn').setAttribute('aria-pressed', 'true');
+  $('#music').classList.remove('off');
+  await loadYT();
+  if (yt && ytVid === id) { yt.playVideo(); musicVol(); return; }
+  yt?.destroy(); ytVid = id;
+  if (!$('#ytp')) $('#music').innerHTML = '<div id="ytp"></div>';
+  yt = new YT.Player('ytp', {videoId: id, playerVars: {autoplay: 1, loop: 1, playlist: id, controls: 0, playsinline: 1, rel: 0},
+    events: {
+      onReady: e => { musicVol(); if (musicOn) e.target.playVideo(); },
+      onError: () => { setStatus('เล่นเพลงนี้ไม่ได้ (เจ้าของคลิปไม่อนุญาตให้ฝัง) ลองลิงก์อื่น'); musicStop(); },
+    }});
+}
+function musicStop() {
+  musicOn = false; $('#musicBtn').classList.remove('on'); $('#musicBtn').setAttribute('aria-pressed', 'false');
+  $('#music').classList.add('off'); yt?.pauseVideo?.();
+}
+/* question countdown, with its own song */
+let ytq = null, ytqVid = '', ytqWant = false, qTimer = 0, qEnd = 0;
+async function prepQSong() {
+  const id = ytId(S.qMusic);
+  if (!id || !S.sound) return null;
+  await loadYT();
+  if (ytq && ytqVid === id) return ytq;
+  ytq?.destroy(); ytqVid = id;
+  if (!$('#ytq')) $('#plQ').innerHTML = '<div id="ytq"></div>';
+  return new Promise(res => {
+    ytq = new YT.Player('ytq', {videoId: id, playerVars: {autoplay: 0, controls: 0, playsinline: 1, rel: 0},
+      events: {onReady: e => { e.target.setVolume(S.musicVol); if (ytqWant) { e.target.seekTo(0, true); e.target.playVideo(); } res(e.target); },
+               onError: () => { setStatus('เล่นเพลงตอนจับเวลาไม่ได้ ลองลิงก์อื่นในตั้งค่า'); res(null); }}});
+  });
+}
+function qSongPlay() {
+  ytqWant = true;
+  yt?.pauseVideo?.();                                   // background song gives way
+  $('#plBg').classList.add('hide'); $('#plQ').classList.remove('hide'); $('#music').classList.remove('off');
+  if (ytq?.playVideo) { ytq.setVolume(S.musicVol); ytq.seekTo(0, true); ytq.playVideo(); } else prepQSong();
+}
+function qSongStop() {
+  if (!ytqWant) return;
+  ytqWant = false; ytq?.pauseVideo?.();
+  $('#plQ').classList.add('hide'); $('#plBg').classList.remove('hide');
+  if (musicOn) { yt?.playVideo?.(); musicVol(); } else $('#music').classList.add('off');
+}
+function startQTimer() {
+  stopQTimer();
+  const sec = +S.qTime || 0, t = $('#dTimer'), bar = $('#dBar');
+  if (!sec) return;
+  t.className = 'run'; $('#dSec').textContent = sec;
+  bar.style.transition = 'none'; bar.style.transform = 'scaleX(1)'; void bar.offsetWidth;
+  bar.style.transition = `transform ${sec}s linear`; bar.style.transform = 'scaleX(0)';
+  qEnd = performance.now() + sec * 1000;
+  qSongPlay();
+  let last = sec;
+  qTimer = setInterval(() => {
+    const left = Math.max(0, Math.ceil((qEnd - performance.now()) / 1000));
+    if (left === last) return; last = left;
+    $('#dSec').textContent = left;
+    if (left <= 5 && left > 0) { t.classList.add('hurry'); beep(880, .06, 'square', .06); }
+    if (left === 0) {
+      clearInterval(qTimer); qTimer = 0;
+      t.className = 'run over'; $('#dSec').textContent = 'หมดเวลา';
+      qSongStop(); beep(150, .6, 'sawtooth', .12);
+    }
+  }, 100);
+}
+function stopQTimer() {
+  clearInterval(qTimer); qTimer = 0;
+  const bar = $('#dBar'), cs = getComputedStyle(bar).transform;
+  bar.style.transition = 'none'; bar.style.transform = cs === 'none' ? '' : cs;   // freeze the bar where it is
+  $('#dTimer').classList.remove('hurry');
+  qSongStop();
+}
+$('#musicBtn').onclick = e => { e.currentTarget.blur(); musicOn ? musicStop() : musicPlay(); };   // blur: Space must still spin
 
 /* ---------- settings ---------- */
 const bind = (id, key, kind, show) => {
@@ -986,6 +1108,13 @@ bind('#sDur', 'duration', 'num', '#sDurV');
 bind('#sNoRep', 'noRepeat', 'check');
 bind('#sDuel', 'duel', 'check');
 bind('#sSound', 'sound', 'check');
+bind('#sMusic', 'music', 'text');
+bind('#sMusicVol', 'musicVol', 'num', '#sMusicVolV');
+bind('#sQTime', 'qTime', 'num', '#sQTimeV');
+bind('#sQMusic', 'qMusic', 'text');
+$('#sQMusic').addEventListener('change', () => { ytq?.destroy(); ytq = null; ytqVid = ''; $('#plQ').innerHTML = '<div id="ytq"></div>'; });
+$('#sMusic').addEventListener('change', () => { if (musicOn) { musicStop(); musicPlay(); } });
+$('#sMusicVol').addEventListener('input', () => musicVol());
 $('#clearHist').onclick = () => document.querySelectorAll('#history img').forEach(i => i.remove());
 
 /* ---------- start ---------- */
