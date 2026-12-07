@@ -512,12 +512,13 @@ let host = null, phoneData = null, usingPhone = false, snapWait = null, phoneRot
 const pState = (t, ok) => { $('#pState').textContent = t; $('#pState').classList.toggle('ok', !!ok); };
 function newCode() { return localStorage.fpCode = String(1000 + Math.floor(Math.random() * 9000)); }
 let idTries = 0;
+const ICE = {config: {iceServers: [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}]}};
 // give the code back the moment this page closes, so a reload can take it again right away
 addEventListener('pagehide', () => { try { host?.destroy(); } catch {} });
 function startHost() {
   if (host || !window.Peer) return;
   const code = localStorage.fpCode || newCode();
-  host = new Peer(PREFIX + code);
+  host = new Peer(PREFIX + code, ICE);   // PeerJS's free relay servers are dead: only direct routes
   host.on('open', () => {
     idTries = 0;
     const link = new URL('cam.html?c=' + code, location.href).href;
@@ -580,19 +581,29 @@ function usePhone(s, c) {
   // connected but no frames (phone screen off / page in background / camera busy)
   clearInterval(phoneWatch);
   // count frames three ways; any one moving means the picture is alive (one alone gave false alarms)
-  let shown = 0, last = '', stuck = 0;
+  let shown = 0, last = '', stuck = 0, routeWait = 0;
   const onFrame = () => { if (video.srcObject !== s) return; shown++; video.requestVideoFrameCallback(onFrame); };
   video.requestVideoFrameCallback?.(onFrame);
   phoneWatch = setInterval(async () => {
     if (video.srcObject !== s) { clearInterval(phoneWatch); return; }
     if (document.hidden) { stuck = 0; return; }     // background tab: browsers stop painting, can't judge
+    // the call shows up before a network route exists: say so honestly instead of "no picture"
+    const ice = c.peerConnection?.iceConnectionState;
+    if (ice !== 'connected' && ice !== 'completed') {
+      routeWait++;
+      setStatus(ice === 'failed' || routeWait > 20
+        ? 'มือถือกับคอมคุยกันตรงๆ ไม่ได้ในเครือข่ายนี้ · เปิดฮอตสปอตจากมือถือ แล้วให้คอมต่อ Wi-Fi ของมือถือ'
+        : 'เจอมือถือแล้ว กำลังหาเส้นทางส่งภาพ… (' + routeWait + ' วิ)');
+      return;
+    }
+    routeWait = 0;
     let dec = 0;
     try { (await c.peerConnection?.getStats())?.forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') dec = r.framesDecoded || 0; }); } catch {}
     const now = [shown, dec, video.webkitDecodedFrameCount || 0].join(',');
     const moving = last !== '' && now !== last && video.videoWidth > 2;
     last = now; stuck = moving ? 0 : stuck + 1;
     if (stuck === 4) setStatus(noPicMsg());
-    if (moving && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ/.test($('#status').textContent)) okStatus();
+    if (moving && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ|เส้นทาง|ตรงๆ/.test($('#status').textContent)) okStatus();
   }, 1000);
   c.peerConnection.addEventListener('connectionstatechange', () => {
     const st = c.peerConnection.connectionState;
