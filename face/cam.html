@@ -70,6 +70,22 @@ async function loadIce(raw) {
 }
 
 const say = (t, cls = '') => { st.textContent = t; st.className = cls; };
+// Same public address on both ends, no relay: the two are on one network that keeps its devices apart
+// (common on school / university Wi-Fi). Direct links there fail; the phone on SIM data works.
+async function sameNetBlocked(pc) {
+  const loc = new Set(), rem = new Set(); let relay = false;
+  try { (await pc.getStats()).forEach(r => {
+    if (r.type === 'local-candidate') { if (r.candidateType === 'srflx') loc.add(r.address || r.ip); if (r.candidateType === 'relay') relay = true; }
+    if (r.type === 'remote-candidate' && r.candidateType === 'srflx') rem.add(r.address || r.ip);
+  }); } catch {}
+  return !relay && [...loc].some(a => a && rem.has(a));
+}
+let hintOrig = null;
+function sameNetHint(on) {   // a clear note on the phone itself: this Wi-Fi won't do, use SIM data
+  const h = document.querySelector('.hint'); hintOrig ??= h.textContent;
+  h.textContent = on ? 'Wi-Fi นี้ต่อกับคอมตรงๆ ไม่ได้ · ปิด Wi-Fi มือถือแล้วใช้เน็ตซิม (คอมใช้ Wi-Fi ต่อได้)' : hintOrig;
+  h.style.color = on ? '#c8462b' : ''; h.style.fontWeight = on ? '500' : '';
+}
 
 let wantConnected = false, retryTimer = 0, tries = 0, connSeq = 0;
 
@@ -181,6 +197,8 @@ async function connect() {
     c.peerConnection.addEventListener('connectionstatechange', () => {
       if (call !== c) return;
       const s = c.peerConnection.connectionState;
+      if (s === 'connected') setTimeout(() => { if (call === c && c.peerConnection.connectionState === 'connected') sameNetHint(false); }, 8000);
+      if (s === 'failed' || s === 'disconnected') sameNetBlocked(c.peerConnection).then(b => { if (b) { sameNetHint(true); say('Wi-Fi นี้บล็อกการต่อกัน · ใช้เน็ตซิม', 'bad'); } });
       if (s === 'connected') { tries = 0; tune(); viaRelay().then(r => say('ต่อกับคอมแล้ว' + (r ? ' ผ่านตัวกลาง' : '') + ' · ' + v.videoWidth + '×' + v.videoHeight, 'ok')); }
       if (s === 'failed') scheduleRetry('หลุด');
       if (s === 'disconnected') setTimeout(() => { if (call === c && c.peerConnection.connectionState !== 'connected') scheduleRetry('สัญญาณไม่เสถียร'); }, 4000);
