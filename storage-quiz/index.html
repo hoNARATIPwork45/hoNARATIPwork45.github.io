@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เสียทั้งตำปู ทั้งโน้ต · Storage Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --purple:#46178f; --purple2:#381272;
+    --red:#e21b3c; --blue:#1368ce; --yellow:#d89e00; --green:#26890c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;font-family:"Kanit",system-ui,sans-serif;color:#fff;overflow:hidden}
+
+  /* ---------- start screen ---------- */
+  #start{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+    background:radial-gradient(circle at 50% 40%,#5a22b0,var(--purple2));cursor:pointer;transition:opacity .6s}
+  #start h1{font-size:clamp(32px,6vw,72px);font-weight:800;text-align:center;line-height:1.15}
+  #start p{opacity:.85;font-size:clamp(16px,2vw,22px)}
+  #playBtn{width:140px;height:140px;border-radius:50%;background:#fff;display:grid;place-items:center;
+    box-shadow:0 10px 0 rgba(0,0,0,.25);animation:pulse 1.4s ease-in-out infinite}
+  #playBtn svg{width:60px;margin-left:10px}
+  @keyframes pulse{50%{transform:scale(1.08)}}
+
+  /* ---------- video ---------- */
+  #video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+
+  /* ---------- quiz ---------- */
+  #quiz{position:fixed;inset:0;z-index:20;opacity:0;pointer-events:none;transition:opacity 2.5s ease;
+    background:var(--purple);display:flex;flex-direction:column}
+  #quiz.show{opacity:1;pointer-events:auto}
+  #quiz::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      radial-gradient(circle at 10% 20%,rgba(255,255,255,.07) 0 120px,transparent 121px),
+      radial-gradient(circle at 85% 75%,rgba(255,255,255,.06) 0 180px,transparent 181px),
+      radial-gradient(circle at 70% 10%,rgba(0,0,0,.12) 0 90px,transparent 91px)}
+  .topbar{position:relative;display:flex;justify-content:space-between;align-items:center;padding:14px 24px}
+  .pill{background:#fff;color:#333;border-radius:8px;padding:6px 16px;font-weight:600;font-size:18px}
+  .qbox{position:relative;margin:6px auto 0;width:min(1200px,94vw);background:#fff;color:#222;border-radius:10px;
+    padding:22px 28px;text-align:center;font-weight:600;font-size:clamp(22px,3.2vw,44px);box-shadow:0 6px 0 rgba(0,0,0,.2)}
+  .middle{position:relative;flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 4vw;gap:20px;min-height:0}
+  .timer{width:clamp(80px,10vw,130px);aspect-ratio:1;border-radius:50%;background:var(--purple2);display:grid;place-items:center;
+    font-size:clamp(32px,4.5vw,60px);font-weight:800;border:6px solid rgba(255,255,255,.25)}
+  .qimg{max-height:100%;max-width:50vw;border-radius:10px;object-fit:contain}
+  .counter{text-align:center;font-size:20px;font-weight:600}
+  .counter b{display:block;font-size:clamp(32px,4vw,56px)}
+  .answers{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px 14px}
+  .ans{display:flex;align-items:center;gap:18px;border:none;border-radius:8px;color:#fff;font:inherit;
+    font-size:clamp(18px,2.4vw,32px);font-weight:600;text-align:left;padding:clamp(14px,2.2vw,30px) 22px;cursor:pointer;
+    box-shadow:inset 0 -6px 0 rgba(0,0,0,.25);transition:transform .12s,opacity .4s,filter .4s}
+  .ans:hover{transform:translateY(-2px)}
+  .ans svg{width:clamp(32px,3.5vw,52px);flex:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+  .a0{background:var(--red)} .a1{background:var(--blue)} .a2{background:var(--yellow)} .a3{background:var(--green)}
+  .ans.dim{opacity:.25;filter:grayscale(.4)}
+  .ans.right::after{content:"✔";margin-left:auto;font-size:1.3em}
+  .ans.picked{outline:6px solid #fff;outline-offset:-6px}
+  #banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:5;
+    padding:18px 60px;border-radius:12px;font-size:clamp(30px,5vw,64px);font-weight:800;transition:all .35s cubic-bezier(.2,1.6,.4,1);
+    box-shadow:0 8px 0 rgba(0,0,0,.25);pointer-events:none}
+  #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #banner.ok{background:#66bf39} #banner.no{background:#f35}
+  #next{position:absolute;right:4vw;top:58%;z-index:6;display:none;background:#fff;color:var(--purple);border:none;border-radius:8px;
+    font:inherit;font-weight:800;font-size:22px;padding:10px 26px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+  #final{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:var(--purple);text-align:center}
+  #final h2{font-size:clamp(40px,7vw,90px);font-weight:800}
+  #final .score{font-size:clamp(24px,3vw,40px);background:#fff;color:var(--purple);padding:12px 40px;border-radius:10px;font-weight:800}
+  #final button{margin-top:10px;background:#fff;color:var(--purple);border:none;border-radius:8px;font:inherit;font-weight:800;font-size:22px;
+    padding:10px 26px;cursor:pointer}
+  /* music player: kept visible (small) as YouTube requires */
+  #musicWrap{position:relative;z-index:1;width:240px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;
+    opacity:0;transition:opacity 2.5s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  #musicWrap.show{opacity:.9;pointer-events:auto}
+  #musicWrap iframe{width:100%;height:100%}
+  #skip{position:fixed;right:16px;bottom:16px;z-index:15;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.4);
+    border-radius:6px;font:inherit;padding:6px 14px;cursor:pointer;display:none}
+  @media (max-width:700px){.answers{grid-template-columns:1fr}.timer,.counter{display:none}}
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h1>เสียทั้งตำปู<br>ทั้งโน้ต</h1>
+  <div id="playBtn"><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z" fill="#46178f"/></svg></div>
+  <p>แตะเพื่อเริ่ม · หน่วยเก็บข้อมูล (Storage)</p>
+</div>
+
+<video id="video" src="video.mp4" playsinline preload="auto"></video>
+<button id="skip">ข้ามไปคำถาม ⏭</button>
+
+
+<div id="quiz">
+  <div class="topbar">
+    <span class="pill" id="qnum">1 / 1</span>
+    <span class="pill">คะแนน <span id="score">0</span></span>
+  </div>
+  <div class="qbox" id="qtext">คำถาม</div>
+  <div class="middle">
+    <div class="timer" id="timer">20</div>
+    <img class="qimg" id="qimg" alt="" hidden>
+    <div id="musicWrap"><div id="ytPlayer"></div></div>
+    <div class="counter"><b id="answered">0</b>คำตอบ</div>
+  </div>
+  <div class="answers" id="answers"></div>
+  <div id="banner"></div>
+  <button id="next">ถัดไป ➜</button>
+  <div id="final">
+    <h2>🎉 จบเกม!</h2>
+    <div class="score" id="finalScore"></div>
+    <button onclick="location.reload()">เล่นใหม่ ↺</button>
+  </div>
+</div>
+
+<script src="questions.js"></script>
+<script>
+const SHAPES = [
+  '<svg viewBox="0 0 40 40"><path d="M20 4 37 35H3z" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 40 40"><path d="M20 2 38 20 20 38 2 20z" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" fill="#fff"/></svg>',
+];
+const $ = id => document.getElementById(id);
+const video = $("video"), quiz = $("quiz");
+let idx = 0, score = 0, timerId = null, locked = false, quizStarted = false;
+
+/* ---------- YouTube music ---------- */
+let yt = null, ytReady = false, wantMusic = false;
+const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+function onYouTubeIframeAPIReady(){
+  yt = new YT.Player("ytPlayer", {
+    videoId: SETTINGS.musicYoutubeId,
+    playerVars: { loop: 1, playlist: SETTINGS.musicYoutubeId, controls: 0, playsinline: 1, rel: 0 },
+    events: { onReady: () => { ytReady = true; yt.setVolume(0); if (wantMusic) startMusic(); } }
+  });
+}
+function primeMusic(){ // called on the user's tap so the browser allows sound later
+  if (ytReady) { yt.mute(); yt.playVideo(); setTimeout(() => { yt.pauseVideo(); yt.seekTo(0); yt.unMute(); }, 400); }
+}
+function startMusic(){
+  wantMusic = true;
+  $("musicWrap").classList.add("show");
+  if (!ytReady) return;
+  yt.unMute(); yt.setVolume(0); yt.seekTo(0); yt.playVideo();
+  let v = 0; const fade = setInterval(() => { v += 4; yt.setVolume(Math.min(v, SETTINGS.musicVolume)); if (v >= SETTINGS.musicVolume) clearInterval(fade); }, 120);
+}
+
+/* ---------- start ---------- */
+$("start").addEventListener("click", () => {
+  primeMusic();
+  $("start").style.opacity = 0; setTimeout(() => $("start").remove(), 600);
+  video.play(); $("skip").style.display = "block";
+});
+video.addEventListener("timeupdate", () => {
+  if (!quizStarted && video.duration && video.currentTime >= video.duration - SETTINGS.fadeBeforeEnd) startQuiz();
+});
+video.addEventListener("ended", () => { if (!quizStarted) startQuiz(); });
+$("skip").addEventListener("click", startQuiz);
+
+function startQuiz(){
+  if (quizStarted) return; quizStarted = true;
+  $("skip").style.display = "none";
+  quiz.classList.add("show");
+  startMusic();
+  showQuestion();
+}
+
+/* ---------- quiz ---------- */
+function showQuestion(){
+  const q = QUESTIONS[idx];
+  if (QUESTIONS.length === 1) document.querySelector(".topbar").style.visibility = "hidden";
+  locked = false;
+  $("next").style.display = "none";
+  $("banner").className = "";
+  $("qnum").textContent = `${idx + 1} / ${QUESTIONS.length}`;
+  $("qtext").textContent = q.question;
+  $("answered").textContent = 0;
+  const img = $("qimg"); if (q.image) { img.src = q.image; img.hidden = false; } else img.hidden = true;
+  const box = $("answers"); box.innerHTML = "";
+  q.answers.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.className = `ans a${i}`; b.innerHTML = SHAPES[i] + `<span>${a}</span>`;
+    b.onclick = () => pick(i); box.appendChild(b);
+  });
+  let left = q.time || 20; $("timer").textContent = left;
+  clearInterval(timerId);
+  timerId = setInterval(() => { left--; $("timer").textContent = left; if (left <= 0) reveal(-1); }, 1000);
+}
+function pick(i){ if (!locked) { $("answered").textContent = 1; reveal(i); } }
+function reveal(choice){
+  if (locked) return; locked = true; clearInterval(timerId);
+  const q = QUESTIONS[idx];
+  [...$("answers").children].forEach((b, i) => {
+    if (i === q.correct) b.classList.add("right"); else b.classList.add("dim");
+    if (i === choice) b.classList.add("picked");
+  });
+  const ok = choice === q.correct; if (ok) score++;
+  $("score").textContent = score;
+  const bn = $("banner");
+  bn.textContent = choice === -1 ? "⏰ หมดเวลา!" : ok ? "✔ ถูกต้อง!" : "✘ ผิด!";
+  bn.className = (ok ? "ok" : "no") + " on";
+  setTimeout(() => bn.classList.remove("on"), 1600);
+  $("next").textContent = idx < QUESTIONS.length - 1 ? "ถัดไป ➜" : "ดูคะแนน ➜";
+  if (QUESTIONS.length > 1) $("next").style.display = "block";
+}
+$("next").addEventListener("click", () => {
+  idx++;
+  if (idx < QUESTIONS.length) showQuestion();
+  else { $("finalScore").textContent = `ได้ ${score} / ${QUESTIONS.length} คะแนน`; $("final").style.display = "flex"; }
+});
+document.addEventListener("keydown", e => {
+  if (!quizStarted) return;
+  if ((e.key === "Enter" || e.key === "ArrowRight") && $("next").style.display === "block") $("next").click();
+  if (!locked && ["1","2","3","4"].includes(e.key)) { const i = +e.key - 1; if (i < QUESTIONS[idx].answers.length) pick(i); }
+});
+</script>
+</body>
+</html>
