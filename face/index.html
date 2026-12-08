@@ -843,8 +843,9 @@ async function startHost() {
   });
 }
 let phoneCall = null, phoneWatch = 0, lastRestart = 0, sameNet = false;
-// Same public address on both ends, no relay: the two are on one network that keeps its devices apart
-// (common on school / university Wi-Fi). Direct links there fail; the phone on SIM data works.
+// Same public address on both ends, no relay: both reach the internet through one exit, most often the PC on the
+// phone's own hotspot. Chrome on Android sends WebRTC only over the SIM network, never over the hotspot link, and the
+// carrier won't loop it back. Firefox on the phone may offer the hotspot address; a PC on other internet always works.
 async function sameNetBlocked(pc) {
   const loc = new Set(), rem = new Set(); let relay = false;
   try { (await pc.getStats()).forEach(r => {
@@ -875,7 +876,7 @@ function usePhone(s, c) {
     const moving = f > lastF && lastF >= 0;
     lastF = f; stuck = moving ? 0 : stuck + 1;
     if (stuck === 3) setStatus('เชื่อมแล้วแต่ไม่มีภาพ · เปิดหน้ากล้องบนมือถือค้างไว้ อย่าปิดจอหรือสลับแอป');
-    if (stuck >= 4 && (sameNet || await sameNetBlocked(c.peerConnection))) { if (!sameNet) dlog('เน็ตเดียวกัน ต่อตรงไม่ได้'); sameNet = true; setStatus('มือถือกับคอมอยู่ Wi-Fi เดียวกันที่บล็อกการต่อกัน · ให้มือถือปิด Wi-Fi แล้วใช้เน็ตซิม'); }
+    if (stuck >= 4 && (sameNet || await sameNetBlocked(c.peerConnection))) { if (!sameNet) dlog('เน็ตเดียวกัน ต่อตรงไม่ได้'); sameNet = true; setStatus('มือถือกับคอมออกเน็ตทางเดียวกัน (เช่น คอมเกาะฮอตสปอตมือถือ) ภาพเลยมาไม่ถึง · ลองเปิดหน้ากล้องบนมือถือด้วย Firefox หรือให้คอมใช้เน็ตอื่น'); }
     if (stuck >= 6 && Date.now() - lastRestart > 20000) { lastRestart = Date.now(); dlog('ไม่มีภาพ ' + stuck + ' วิ: ขอให้มือถือต่อใหม่'); try { phoneData?.open && phoneData.send('restart'); } catch {} }
     if (moving && stuck === 0) sameNet = false;
     if (moving && stuck === 0 && /ไม่มีภาพ|รอภาพ|หลุด|สัญญาณ|Wi-Fi/.test($('#status').textContent)) okStatus();
@@ -883,7 +884,7 @@ function usePhone(s, c) {
   c.peerConnection.addEventListener('connectionstatechange', () => {
     const st = c.peerConnection.connectionState;
     if (video.srcObject !== s) return;
-    if (sameNet) { setStatus('มือถือกับคอมอยู่ Wi-Fi เดียวกันที่บล็อกการต่อกัน · ให้มือถือปิด Wi-Fi แล้วใช้เน็ตซิม'); if (st === 'failed' || st === 'closed') pState('รอมือถือเชื่อมต่อ…'); return; }
+    if (sameNet) { setStatus('มือถือกับคอมออกเน็ตทางเดียวกัน (เช่น คอมเกาะฮอตสปอตมือถือ) ภาพเลยมาไม่ถึง · ลองเปิดหน้ากล้องบนมือถือด้วย Firefox หรือให้คอมใช้เน็ตอื่น'); if (st === 'failed' || st === 'closed') pState('รอมือถือเชื่อมต่อ…'); return; }
     if (st === 'disconnected') setStatus('สัญญาณมือถือไม่เสถียร กำลังรอ…');
     if (st === 'failed' || st === 'closed') {
       setStatus('มือถือหลุด · มือถือจะต่อใหม่เอง'); pState('รอมือถือเชื่อมต่อ…');

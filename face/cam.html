@@ -70,8 +70,9 @@ async function loadIce(raw) {
 }
 
 const say = (t, cls = '') => { st.textContent = t; st.className = cls; };
-// Same public address on both ends, no relay: the two are on one network that keeps its devices apart
-// (common on school / university Wi-Fi). Direct links there fail; the phone on SIM data works.
+// Same public address on both ends, no relay: both reach the internet through one exit, most often the PC on the
+// phone's own hotspot. Chrome on Android sends WebRTC only over the SIM network, never over the hotspot link, and the
+// carrier won't loop it back. Firefox on the phone may offer the hotspot address; a PC on other internet always works.
 async function sameNetBlocked(pc) {
   const loc = new Set(), rem = new Set(); let relay = false;
   try { (await pc.getStats()).forEach(r => {
@@ -81,9 +82,9 @@ async function sameNetBlocked(pc) {
   return !relay && [...loc].some(a => a && rem.has(a));
 }
 let hintOrig = null;
-function sameNetHint(on) {   // a clear note on the phone itself: this Wi-Fi won't do, use SIM data
+function sameNetHint(on) {   // a clear note on the phone itself about what to change
   const h = document.querySelector('.hint'); hintOrig ??= h.textContent;
-  h.textContent = on ? 'Wi-Fi นี้ต่อกับคอมตรงๆ ไม่ได้ · ปิด Wi-Fi มือถือแล้วใช้เน็ตซิม (คอมใช้ Wi-Fi ต่อได้)' : hintOrig;
+  h.textContent = on ? (/firefox/i.test(navigator.userAgent) ? 'มือถือกับคอมออกเน็ตทางเดียวกัน ภาพเลยมาไม่ถึง · ให้คอมใช้เน็ตอื่นแทนฮอตสปอตมือถือ' : 'มือถือกับคอมออกเน็ตทางเดียวกัน ภาพเลยมาไม่ถึง · ถ้าคอมเกาะฮอตสปอตมือถือ ให้ลองเปิดหน้านี้ด้วย Firefox') : hintOrig;
   h.style.color = on ? '#c8462b' : ''; h.style.fontWeight = on ? '500' : '';
 }
 
@@ -198,7 +199,7 @@ async function connect() {
       if (call !== c) return;
       const s = c.peerConnection.connectionState;
       if (s === 'connected') setTimeout(() => { if (call === c && c.peerConnection.connectionState === 'connected') sameNetHint(false); }, 8000);
-      if (s === 'failed' || s === 'disconnected') sameNetBlocked(c.peerConnection).then(b => { if (b) { sameNetHint(true); say('Wi-Fi นี้บล็อกการต่อกัน · ใช้เน็ตซิม', 'bad'); } });
+      if (s === 'failed' || s === 'disconnected') sameNetBlocked(c.peerConnection).then(b => { if (b) { sameNetHint(true); say('ภาพไปไม่ถึงคอม · ดูคำแนะนำด้านล่าง', 'bad'); } });
       if (s === 'connected') { tries = 0; tune(); viaRelay().then(r => say('ต่อกับคอมแล้ว' + (r ? ' ผ่านตัวกลาง' : '') + ' · ' + v.videoWidth + '×' + v.videoHeight, 'ok')); }
       if (s === 'failed') scheduleRetry('หลุด');
       if (s === 'disconnected') setTimeout(() => { if (call === c && c.peerConnection.connectionState !== 'connected') scheduleRetry('สัญญาณไม่เสถียร'); }, 4000);
