@@ -69,11 +69,11 @@
   #final .score{font-size:clamp(24px,3vw,40px);background:#fff;color:var(--purple);padding:12px 40px;border-radius:10px;font-weight:800}
   #final button{margin-top:10px;background:#fff;color:var(--purple);border:none;border-radius:8px;font:inherit;font-weight:800;font-size:22px;
     padding:10px 26px;cursor:pointer}
-  /* music player: kept visible (small) as YouTube requires */
-  #musicWrap{position:relative;z-index:1;width:240px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;
-    opacity:0;transition:opacity 2.5s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-  #musicWrap.show{opacity:.9;pointer-events:auto}
+  /* music player: sound only, kept off screen */
+  #musicWrap{position:absolute;left:0;top:0;width:200px;height:113px;opacity:0;pointer-events:none;z-index:-1}
   #musicWrap iframe{width:100%;height:100%}
+  /* a still from the start of the video fills the middle when a question has no picture of its own */
+  .qimg{box-shadow:0 8px 0 rgba(0,0,0,.2);border:6px solid #fff}
   #skip{position:fixed;right:16px;bottom:16px;z-index:15;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.4);
     border-radius:6px;font:inherit;padding:6px 14px;cursor:pointer;display:none}
   @media (max-width:700px){.answers{grid-template-columns:1fr}.timer,.counter{display:none}}
@@ -167,6 +167,21 @@ function startQuiz(){
 }
 
 /* ---------- quiz ---------- */
+// grab a still from the start of the video for the middle of the quiz screen
+let introStill = "";
+(() => {
+  const v = document.createElement("video"); v.src = "video.mp4"; v.muted = true; v.preload = "auto"; v.playsInline = true;
+  v.addEventListener("loadedmetadata", () => { v.currentTime = Math.min(2, v.duration / 2); }, {once: true});
+  v.addEventListener("seeked", () => {
+    try {
+      const c = document.createElement("canvas"); c.width = 960; c.height = Math.round(960 * v.videoHeight / v.videoWidth);
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); introStill = c.toDataURL("image/jpeg", .85);
+      const img = $("qimg"); if (quizStarted && img.hidden && !QUESTIONS[idx].image) { img.src = introStill; img.hidden = false; }
+    } catch {}
+    v.removeAttribute("src"); v.load();
+  }, {once: true});
+})();
+
 function showQuestion(){
   const q = QUESTIONS[idx];
   if (QUESTIONS.length === 1) document.querySelector(".topbar").style.visibility = "hidden";
@@ -176,7 +191,7 @@ function showQuestion(){
   $("qnum").textContent = `${idx + 1} / ${QUESTIONS.length}`;
   $("qtext").textContent = q.question;
   $("answered").textContent = 0;
-  const img = $("qimg"); if (q.image) { img.src = q.image; img.hidden = false; } else img.hidden = true;
+  const img = $("qimg"); const pic = q.image || introStill; if (pic) { img.src = pic; img.hidden = false; } else img.hidden = true;
   const box = $("answers"); box.innerHTML = "";
   q.answers.forEach((a, i) => {
     const b = document.createElement("button");
