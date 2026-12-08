@@ -126,25 +126,26 @@ const video = $("video"), quiz = $("quiz");
 let idx = 0, score = 0, timerId = null, locked = false, quizStarted = false;
 
 /* ---------- YouTube music ---------- */
-let yt = null, ytReady = false, wantMusic = false;
+let yt = null, ytReady = false;
 const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
 function onYouTubeIframeAPIReady(){
   yt = new YT.Player("ytPlayer", {
     videoId: SETTINGS.musicYoutubeId,
-    playerVars: { loop: 1, playlist: SETTINGS.musicYoutubeId, controls: 0, playsinline: 1, rel: 0 },
-    events: { onReady: () => { ytReady = true; yt.setVolume(0); if (wantMusic) startMusic(); } }
+    playerVars: { controls: 0, playsinline: 1, rel: 0 },
+    events: { onReady: () => { ytReady = true; } }
   });
 }
 function primeMusic(){ // called on the user's tap so the browser allows sound later
   if (ytReady) { yt.mute(); yt.playVideo(); setTimeout(() => { yt.pauseVideo(); yt.seekTo(0); yt.unMute(); }, 400); }
 }
-function startMusic(){
-  wantMusic = true;
-  $("musicWrap").classList.add("show");
+// The song is the clock: it starts at the point that makes it end exactly when the timer hits 0.
+const songLen = () => (ytReady && yt.getDuration && yt.getDuration()) || 0;
+function startMusic(sec){
   if (!ytReady) return;
-  yt.unMute(); yt.setVolume(0); yt.seekTo(0); yt.playVideo();
-  let v = 0; const fade = setInterval(() => { v += 4; yt.setVolume(Math.min(v, SETTINGS.musicVolume)); if (v >= SETTINGS.musicVolume) clearInterval(fade); }, 120);
+  yt.unMute(); yt.setVolume(SETTINGS.musicVolume);
+  yt.seekTo(Math.max(0, songLen() - sec), true); yt.playVideo();
 }
+function stopMusic(){ try { yt && yt.pauseVideo(); } catch {} }
 
 /* ---------- start ---------- */
 $("start").addEventListener("click", () => {
@@ -162,7 +163,6 @@ function startQuiz(){
   if (quizStarted) return; quizStarted = true;
   $("skip").style.display = "none";
   quiz.classList.add("show");
-  startMusic();
   showQuestion();
 }
 
@@ -198,13 +198,26 @@ function showQuestion(){
     b.className = `ans a${i}`; b.innerHTML = SHAPES[i] + `<span>${a}</span>`;
     b.onclick = () => pick(i); box.appendChild(b);
   });
-  let left = q.time || 20; $("timer").textContent = left;
+  // answer time: the question's own time, but never longer than the song, so the two always end together
+  const len = songLen(); let total = q.time || len || 20; if (len && total > len) total = len;
+  $("timer").textContent = Math.ceil(total);
+  startMusic(total);
+  const t0 = performance.now(); let heard = false;
   clearInterval(timerId);
-  timerId = setInterval(() => { left--; $("timer").textContent = left; if (left <= 0) reveal(-1); }, 1000);
+  timerId = setInterval(() => {
+    const st = ytReady && yt.getPlayerState ? yt.getPlayerState() : -1;
+    if (st === 1) heard = true;
+    // while the song plays, read the time left off the song itself. Give it up to 3 s to start before the
+    // clock runs on its own (no song / blocked sound), so the number doesn't tick down and then jump back.
+    const waited = (performance.now() - t0) / 1000;
+    const left = heard && len ? len - yt.getCurrentTime() : waited < 3 ? total : total - (waited - 3);
+    $("timer").textContent = Math.max(0, Math.ceil(left - 0.05));
+    if (left <= 0.05) reveal(-1);
+  }, 100);
 }
 function pick(i){ if (!locked) { $("answered").textContent = 1; reveal(i); } }
 function reveal(choice){
-  if (locked) return; locked = true; clearInterval(timerId);
+  if (locked) return; locked = true; clearInterval(timerId); stopMusic();
   const q = QUESTIONS[idx];
   [...$("answers").children].forEach((b, i) => {
     if (i === q.correct) b.classList.add("right"); else b.classList.add("dim");
