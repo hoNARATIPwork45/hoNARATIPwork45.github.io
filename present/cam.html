@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>กล้องพรีเซนต์ · มือถือ</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f4efe6;--line:#d9cfbe;--ink:#24211c;--mut:#7b7367;--acc:#c8462b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#191714;color:var(--ink);font-family:"Kanit",system-ui,sans-serif;font-weight:300;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#191714}
+.top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(rgba(25,23,20,.8),rgba(25,23,20,0))}
+.brand{font-family:"Kanit",sans-serif;font-weight:600;font-size:19px;color:var(--paper)}
+#st{display:flex;align-items:center;gap:7px;background:rgba(25,23,20,.75);color:#efe8dc;border-radius:8px;padding:6px 11px;font-size:13.5px}
+#st::before{content:"";width:8px;height:8px;border-radius:50%;background:#9c9387}
+#st.ok::before{background:#5fb06f}
+#st.bad::before{background:#e0603f}
+.sheet{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));background:var(--paper);border-radius:16px;
+  padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.sheet label{font-size:13px;color:var(--mut);width:100%}
+input{font:inherit;font-family:"Kanit",sans-serif;font-weight:500;font-size:22px;width:4.4em;flex:none;text-align:center;letter-spacing:.16em;
+  border-radius:10px;border:1px solid var(--line);padding:6px 4px;background:#fffaf2;color:var(--ink)}
+button{font:inherit;font-weight:500;font-size:16px;white-space:nowrap;border-radius:10px;padding:0 14px;height:50px;cursor:pointer;border:1px solid var(--line);background:#fffaf2;color:var(--ink)}
+.go{flex:1;background:var(--acc);border-color:var(--acc);color:#fff7ef}
+.hint{width:100%;font-size:12.5px;color:var(--mut);line-height:1.5}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<video id="v" playsinline muted autoplay></video>
+<div class="top"><span class="brand">กล้องพรีเซนต์</span><span id="st">กำลังเปิดกล้อง…</span></div>
+<div class="sheet">
+  <label for="code">รหัสจากจอคอม</label>
+  <input id="code" inputmode="numeric" maxlength="4" placeholder="0000">
+  <button class="go" id="conn">เชื่อมต่อ</button>
+  <button id="flip">สลับกล้อง</button>
+  <div class="hint">ส่องกล้องหลังลงที่กระดาษหรือของที่จะโชว์ แล้วเปิดหน้านี้ค้างไว้ จอจะไม่ดับเอง · โปรเจคส่วนตัว</div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const v = $('#v'), st = $('#st'), codeEl = $('#code');
+const PREFIX = 'presentcam-nr-';
+let stream = null, peer = null, call = null, data = null, facing = 'environment', wake = null;
+
+codeEl.value = new URLSearchParams(location.search).get('c') || localStorage.pcCode || '';
+const STUN = [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}];
+
+const say = (t, cls = '') => { st.textContent = t; st.className = cls; };
+// Same public address on both ends, no relay: both reach the internet through one exit, most often the PC on the
+// phone's own hotspot. Chrome on Android sends WebRTC only over the SIM network, never over the hotspot link, and the
+// carrier won't loop it back. Firefox on the phone may offer the hotspot address; a PC on other internet always works.
+async function sameNetBlocked(pc) {
+  const loc = new Set(), rem = new Set(); let relay = false;
+  try { (await pc.getStats()).forEach(r => {
+    if (r.type === 'local-candidate') { if (r.candidateType === 'srflx') loc.add(r.address || r.ip); if (r.candidateType === 'relay') relay = true; }
+    if (r.type === 'remote-candidate' && r.candidateType === 'srflx') rem.add(r.address || r.ip);
+  }); } catch {}
+  return !relay && [...loc].some(a => a && rem.has(a));
+}
+let hintOrig = null;
+function sameNetHint(on) {   // a clear note on the phone itself about what to change
+  const h = document.querySelector('.hint'); hintOrig ??= h.textContent;
+  h.textContent = on ? (/firefox/i.test(navigator.userAgent) ? 'มือถือกับคอมออกเน็ตทางเดียวกัน ภาพเลยมาไม่ถึง · ให้คอมใช้เน็ตอื่นแทนฮอตสปอตมือถือ' : 'มือถือกับคอมออกเน็ตทางเดียวกัน ภาพเลยมาไม่ถึง · ถ้าคอมเกาะฮอตสปอตมือถือ ให้ลองเปิดหน้านี้ด้วย Firefox') : hintOrig;
+  h.style.color = on ? '#c8462b' : ''; h.style.fontWeight = on ? '500' : '';
+}
+
+let wantConnected = false, retryTimer = 0, tries = 0;
+
+async function openCam() {
+  stream?.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({audio: false,
+    video: {facingMode: {ideal: facing}, width: {ideal: 1920}, height: {ideal: 1080}}});
+  v.srcObject = stream; v.play().catch(() => {});
+  const tr = stream.getVideoTracks()[0];
+  tr.contentHint = 'detail';   // tell the encoder: keep it sharp, drop frames rather than pixels
+  // camera stops when Android pauses the page or another app grabs it: reopen it
+  tr.onended = () => { if (document.visibilityState === 'visible') reopenCam(); };
+  const sender = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
+  if (sender) { await sender.replaceTrack(tr); tune(); }
+}
+async function reopenCam() {
+  say('กล้องหยุด กำลังเปิดใหม่…', 'bad');
+  try { await openCam(); say(callOK() ? 'ต่อกับคอมแล้ว' : 'กล้องพร้อม', callOK() ? 'ok' : ''); }
+  catch { say('เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); }
+}
+const camOK = () => stream?.getVideoTracks()[0]?.readyState === 'live';
+const callOK = () => call?.peerConnection?.connectionState === 'connected';
+
+async function viaRelay() {
+  try {
+    const st = await call.peerConnection.getStats(); let pair = null;
+    st.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+    return !!pair && [st.get(pair.localCandidateId), st.get(pair.remoteCandidateId)].some(c => c?.candidateType === 'relay');
+  } catch { return false; }
+}
+async function tune() {
+  const s = call?.peerConnection?.getSenders().find(x => x.track?.kind === 'video');
+  if (!s) return;
+  try {
+    const p = s.getParameters(); p.encodings ??= [{}]; if (!p.encodings.length) p.encodings.push({});
+    // send up to 1080p so small print stays readable, and never let WebRTC shrink it on a slow start; fps gives way instead
+    const relayed = await viaRelay();
+    p.encodings[0].maxBitrate = relayed ? 2_000_000 : 8_000_000; p.encodings[0].maxFramerate = relayed ? 15 : 30;
+    p.encodings[0].scaleResolutionDownBy = Math.max(1, Math.max(v.videoWidth, v.videoHeight) / 1920);
+    p.degradationPreference = 'maintain-resolution';
+    await s.setParameters(p);
+  } catch {}
+}
+
+// A real photo from the camera has far more pixels than a video frame, so small print is sharp.
+// Only used when it comes out the same way round as the video (else the PC's rotation would be off).
+async function photoJpeg() {
+  if (!window.ImageCapture) return null;
+  const ic = new ImageCapture(stream.getVideoTracks()[0]);
+  const shot = ic.takePhoto({fillLightMode: 'off'}).catch(() => ic.takePhoto());
+  const blob = await Promise.race([shot, new Promise((_, j) => setTimeout(() => j(new Error('slow')), 3500))]);
+  const bm = await createImageBitmap(blob);
+  try {
+    if ((bm.width > bm.height) !== (v.videoWidth > v.videoHeight) || bm.width <= v.videoWidth) return null;
+    const k = Math.min(1, 3200 / Math.max(bm.width, bm.height));   // sharp enough to read, small enough to send fast
+    const c = document.createElement('canvas');
+    c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    return b.arrayBuffer();
+  } finally { bm.close(); }
+}
+async function snapJpeg() {
+  try { const p = await photoJpeg(); if (p) return p; } catch {}
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+  return b.arrayBuffer();
+}
+
+function scheduleRetry(msg) {
+  if (!wantConnected) return;
+  clearTimeout(retryTimer);
+  const wait = Math.min(2000 * 2 ** Math.min(tries, 3), 15000); tries++;
+  say(msg + ' · ลองใหม่ใน ' + Math.round(wait / 1000) + ' วิ', 'bad');
+  retryTimer = setTimeout(connect, wait);
+}
+
+async function connect() {
+  const code = codeEl.value.trim();
+  if (!/^\d{4}$/.test(code)) { say('ใส่รหัส 4 หลักที่ขึ้นบนจอคอม', 'bad'); return; }
+  wantConnected = true; clearTimeout(retryTimer);
+  if (!camOK()) {
+    try { await openCam(); }
+    catch { say('เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); return; }
+  }
+  localStorage.pcCode = code;
+  // forget the old call first: its 'close' must not count as a drop (that looped: reconnect -> close -> reconnect)
+  const old = call; call = null; data = null;
+  try { old?.close(); } catch {}
+  peer?.destroy(); peer = null; say('กำลังเชื่อมต่อ…');
+    peer = new Peer({config: {iceServers: STUN}});
+  peer.on('error', e => scheduleRetry(e.type === 'peer-unavailable' ? 'ไม่เจอคอม เปิดหน้ากล้องพรีเซนต์บนคอมไว้' : 'เชื่อมต่อไม่ได้'));
+  peer.on('open', () => {
+    const c = call = peer.call(PREFIX + code, stream);
+    // H.264 runs on the phone's hardware encoder: sharper and cooler than software VP8.
+    // Some PCs say they can play H.264 but show nothing: after a 'no picture' restart, stay on VP8.
+    if (localStorage.pcNoH264 !== '1') try {
+      const caps = RTCRtpSender.getCapabilities('video').codecs;
+      const h = caps.filter(x => /h264/i.test(x.mimeType));
+      if (h.length) c.peerConnection.getTransceivers().forEach(t => t.sender.track?.kind === 'video' &&
+        t.setCodecPreferences([...h, ...caps.filter(x => !/h264/i.test(x.mimeType))]));
+    } catch {}
+    c.on('close', () => { if (call === c) scheduleRetry('หลุด'); });
+    c.peerConnection.addEventListener('connectionstatechange', () => {
+      if (call !== c) return;
+      const s = c.peerConnection.connectionState;
+      if (s === 'connected') setTimeout(() => { if (call === c && c.peerConnection.connectionState === 'connected') sameNetHint(false); }, 8000);
+      if (s === 'failed' || s === 'disconnected') sameNetBlocked(c.peerConnection).then(b => { if (b) { sameNetHint(true); say('ภาพไปไม่ถึงคอม · ดูคำแนะนำด้านล่าง', 'bad'); } });
+      if (s === 'connected') { tries = 0; tune(); viaRelay().then(r => say('ต่อกับคอมแล้ว' + (r ? ' ผ่านตัวกลาง' : '') + ' · ' + v.videoWidth + '×' + v.videoHeight, 'ok')); }
+      if (s === 'failed') scheduleRetry('หลุด');
+      if (s === 'disconnected') setTimeout(() => { if (call === c && c.peerConnection.connectionState !== 'connected') scheduleRetry('สัญญาณไม่เสถียร'); }, 4000);
+    });
+    data = peer.connect(PREFIX + code, {reliable: true});
+    data.on('open', () => { sentRot = -1; sendRot(); });
+    data.on('data', async m => {
+      // the PC sees a connected link with no picture: start this side over
+      if (m === 'restart' && document.visibilityState === 'visible') { localStorage.pcNoH264 = '1'; tries = 0; if (!camOK()) await reopenCam(); connect(); return; }
+      if (m?.type === 'torch') { torch(m.on); return; }
+      if (m === 'snap') { let buf = null; try { if (camOK() && v.videoWidth) buf = await snapJpeg(); } catch {} data.send({type: 'snap', buf}); }
+    });
+  });
+  keepAwake();
+}
+
+// How is the phone held? (portrait lock makes a sideways phone send a sideways picture)
+let physRot = 0, sentRot = -1;
+addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  const ax = Math.abs(g.x), ay = Math.abs(g.y);
+  if (Math.max(ax, ay) < 4) return;              // lying flat: keep last
+  if (ax > ay + 2) physRot = g.x > 0 ? 270 : 90;  // on its side
+  else if (ay > ax + 2) physRot = g.y > 0 ? 0 : 180;
+  sendRot();
+});
+screen.orientation?.addEventListener('change', () => sendRot());
+function curRot() {
+  const a = screen.orientation?.angle ?? window.orientation ?? 0;
+  return (physRot + ((a % 360) + 360) % 360) % 360;
+}
+function sendRot() {
+  const r = curRot();
+  if (r !== sentRot && data?.open) { data.send({type: 'rot', deg: r}); sentRot = r; }
+}
+
+// the phone's flashlight lights up paper on a dim desk (not every phone or browser allows it)
+async function torch(on) {
+  const tr = stream?.getVideoTracks()[0];
+  try {
+    if (!tr?.getCapabilities?.().torch) throw new Error('no torch');
+    await tr.applyConstraints({advanced: [{torch: !!on}]});
+    say(on ? 'เปิดไฟฉายแล้ว' : 'ปิดไฟฉายแล้ว', 'ok');
+  } catch { if (on) say('มือถือนี้เปิดไฟฉายจากหน้าเว็บไม่ได้', 'bad'); }
+}
+async function keepAwake() { try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+// back on screen after the phone slept / switched apps: bring the camera and the link back
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !wantConnected) return;
+  keepAwake();
+  if (!camOK()) await reopenCam();
+  if (!callOK()) connect();
+});
+
+// only one camera tab: the newest one wins, older tabs step down instead of taking turns kicking each other off the PC
+const me = Math.random(), bc = window.BroadcastChannel ? new BroadcastChannel('presentcam-cam') : null;
+if (bc) bc.onmessage = e => {
+  if (e.data?.hi === me || !e.data?.hi) return;
+  wantConnected = false; clearTimeout(retryTimer);
+  try { call?.close(); } catch {} peer?.destroy(); peer = null; call = null;
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
+  say('เปิดหน้ากล้องอีกแท็บอยู่ ใช้แท็บนั้น หรือกดเชื่อมต่อที่นี่', 'bad');
+};
+const claim = () => bc?.postMessage({hi: me});
+$('#conn').onclick = () => { claim(); tries = 0; connect(); };
+$('#flip').onclick = async () => { facing = facing === 'environment' ? 'user' : 'environment'; try { await openCam(); } catch (e) { say('สลับกล้องไม่ได้', 'bad'); } };
+
+(async () => {
+  if (!window.isSecureContext) { say('ต้องเปิดผ่านลิงก์ https เท่านั้น', 'bad'); return; }
+  claim();
+  try { await openCam(); say('กล้องพร้อม'); }
+  catch (e) { say(e.name === 'NotAllowedError' ? 'กดอนุญาตให้ใช้กล้องก่อน' : 'เปิดกล้องไม่ได้ ปิดแอปอื่นที่ใช้กล้องอยู่ (เช่น Iriun) แล้วกดเชื่อมต่อ', 'bad'); return; }
+  if (/^\d{4}$/.test(codeEl.value)) connect();
+})();
+</script>
+</body>
+</html>

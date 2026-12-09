@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>กล้องพรีเซนต์</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--paper:#f4efe6;--paper2:#ebe4d7;--line:#d9cfbe;--ink:#24211c;--mut:#7b7367;--acc:#c8462b;--stage:#141210}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--stage);color:var(--paper);font-family:"Kanit",system-ui,sans-serif;font-weight:300;overflow:hidden}
+button{font:inherit}
+kbd{font-family:inherit;font-size:11px;font-weight:500;border:1px solid rgba(244,239,230,.25);border-radius:5px;padding:0 5px;opacity:.75}
+
+/* the picture */
+#stage{position:fixed;inset:0;cursor:grab}
+#stage.pan{cursor:grabbing}
+#stage.pen{cursor:crosshair}
+#view,#ink{position:absolute;inset:0;width:100%;height:100%}
+#ink{pointer-events:none}
+
+/* top line: name + link state */
+.top{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:12px 18px;z-index:5;
+  background:linear-gradient(rgba(20,18,16,.85),rgba(20,18,16,0));transition:opacity .4s}
+.brand{font-weight:600;font-size:19px}
+.chip{font-size:12px;color:#b9b0a3;border:1px solid rgba(244,239,230,.2);border-radius:99px;padding:1px 10px}
+#st{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:#d9d1c4;background:rgba(20,18,16,.6);border-radius:8px;padding:5px 12px}
+#st::before{content:"";width:8px;height:8px;border-radius:50%;background:#9c9387;flex:none}
+#st.ok::before{background:#5fb06f} #st.bad::before{background:#e0603f}
+
+/* tools along the bottom, they step aside while you present */
+#tools{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:4px;
+  background:rgba(28,25,22,.92);border:1px solid rgba(244,239,230,.12);border-radius:14px;padding:6px;box-shadow:0 10px 40px rgba(0,0,0,.45);transition:opacity .4s,transform .4s}
+body.idle .top,body.idle #tools{opacity:0;pointer-events:none}
+body.idle #tools{transform:translate(-50%,12px)}
+body.idle #stage{cursor:none}
+.t{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:7px 8px 5px;border:0;border-radius:10px;background:none;color:var(--paper);cursor:pointer;font-size:12px}
+.t:hover{background:rgba(244,239,230,.08)}
+.t.on{background:var(--paper);color:var(--ink)}
+.t svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sep{width:1px;align-self:stretch;margin:6px 4px;background:rgba(244,239,230,.12)}
+#zoomV{min-width:48px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums;color:#d9d1c4}
+.colors{display:none;gap:6px;padding:0 6px}
+.colors.on{display:flex}
+.colors i{width:20px;height:20px;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.colors i.on{border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
+#badge{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:5;background:var(--acc);color:#fff7ef;font-weight:500;font-size:14px;
+  border-radius:99px;padding:4px 14px;display:none}
+#badge.on{display:block}
+
+/* connect card */
+#connect{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(20,18,16,.9);transition:opacity .3s}
+#connect.hide{opacity:0;pointer-events:none}
+.card{width:min(760px,92vw);background:var(--paper);color:var(--ink);border-radius:18px;padding:28px;display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#qr{width:220px;height:220px;padding:10px;background:#fff;border-radius:12px;border:1px solid var(--line)}
+#qr img,#qr canvas{width:200px!important;height:200px!important}
+.card h1{margin:0 0 6px;font-weight:600;font-size:26px}
+.card ol{margin:10px 0 16px;padding-left:20px;line-height:1.7;color:#4d473e}
+.code{font-weight:600;font-size:44px;letter-spacing:.18em;color:var(--acc);line-height:1}
+.codeL{font-size:13px;color:var(--mut)}
+#pLink{font-size:12px;color:var(--mut);word-break:break-all;margin-top:10px}
+#pState{margin-top:12px;font-size:14px;color:var(--mut)}
+#pState.ok{color:#2f7d43;font-weight:500}
+#pState.bad{color:var(--acc);font-weight:500}
+.card .close{margin-top:14px;height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fffaf2;color:var(--ink);cursor:pointer;display:none}
+#connect.live .close{display:inline-block}
+@media (max-width:640px){.card{grid-template-columns:1fr;justify-items:center;text-align:center}.card ol{text-align:left}}
+
+/* debug panel (D) */
+#dbg{position:fixed;left:12px;top:60px;z-index:9;width:min(640px,94vw);max-height:76vh;display:none;flex-direction:column;background:#0d0c0b;border:1px solid #333;border-radius:10px;font-size:12px}
+#dbg.on{display:flex}
+#dbg .h{display:flex;gap:8px;padding:8px;border-bottom:1px solid #333}
+#dbg .h button{border:1px solid #444;background:#1d1b19;color:#ddd;border-radius:6px;padding:3px 10px;cursor:pointer}
+#dbgTxt{margin:0;padding:10px;overflow:auto;white-space:pre-wrap;color:#cfc8bc;font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M8 7 3 12l5 5z"/><path d="M16 7l5 5-5 5z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M21 21l-5-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M21 21l-5-5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="M5 6h14M9 6V4h6v2M7 6l1 14h8l1-14"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-light" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+</svg>
+
+<div id="stage"><canvas id="view"></canvas><canvas id="ink"></canvas></div>
+
+<div class="top"><span class="brand">กล้องพรีเซนต์</span><span class="chip">โปรเจคส่วนตัว</span><span id="st">รอมือถือ</span></div>
+<div id="badge"></div>
+
+<div id="tools">
+  <button class="t" id="bRot" title="หมุน 90° (R)"><svg><use href="#i-rot"/></svg>หมุน</button>
+  <button class="t" id="bFlip" title="กลับซ้าย-ขวา (M)"><svg><use href="#i-flip"/></svg>กลับด้าน</button>
+  <span class="sep"></span>
+  <button class="t" id="bOut" title="ซูมออก (-)"><svg><use href="#i-minus"/></svg>ซูมออก</button>
+  <span id="zoomV" title="กลับขนาดเดิม (0)">100%</span>
+  <button class="t" id="bIn" title="ซูมเข้า (+)"><svg><use href="#i-plus"/></svg>ซูมเข้า</button>
+  <span class="sep"></span>
+  <button class="t" id="bFreeze" title="หยุดภาพ (Space)"><svg><use href="#i-pause"/></svg>หยุดภาพ</button>
+  <button class="t" id="bPhoto" title="ถ่ายภาพชัดจากมือถือ (P)"><svg><use href="#i-photo"/></svg>ภาพชัด</button>
+  <button class="t" id="bPen" title="ปากกา (D)"><svg><use href="#i-pen"/></svg>ปากกา</button>
+  <span class="colors" id="colors"><i style="background:#e0603f" data-c="#e0603f" class="on"></i><i style="background:#f2c230" data-c="#f2c230"></i><i style="background:#3aa0e0" data-c="#3aa0e0"></i><i style="background:#ffffff" data-c="#ffffff"></i></span>
+  <button class="t" id="bClear" title="ลบเส้นทั้งหมด (C)"><svg><use href="#i-erase"/></svg>ลบเส้น</button>
+  <span class="sep"></span>
+  <button class="t" id="bLight" title="ไฟฉายมือถือ (L)"><svg><use href="#i-light"/></svg>ไฟฉาย</button>
+  <button class="t" id="bSave" title="บันทึกภาพ (S)"><svg><use href="#i-save"/></svg>บันทึก</button>
+  <button class="t" id="bFull" title="เต็มจอ (F)"><svg><use href="#i-full"/></svg>เต็มจอ</button>
+  <button class="t" id="bConn" title="เชื่อมมือถือ"><svg><use href="#i-phone"/></svg>มือถือ</button>
+</div>
+
+<div id="connect">
+  <div class="card">
+    <div id="qr"></div>
+    <div>
+      <h1>ใช้มือถือเป็นกล้องพรีเซนต์</h1>
+      <ol>
+        <li>สแกน QR ด้วยมือถือ แล้วเปิดใน <b>Chrome</b></li>
+        <li>กดอนุญาตให้ใช้กล้อง ภาพจะขึ้นบนจอนี้เอง</li>
+        <li>วางมือถือส่องลงที่กระดาษหรือของที่จะโชว์</li>
+      </ol>
+      <div class="codeL">หรือเปิดหน้ากล้องบนมือถือแล้วใส่รหัส</div>
+      <div class="code" id="pCode">····</div>
+      <div id="pLink"></div>
+      <div id="pState">กำลังเตรียม…</div>
+      <button class="close" id="cClose">กลับไปที่ภาพ</button>
+    </div>
+  </div>
+</div>
+
+<div id="dbg"><div class="h"><button id="dbgCopy">คัดลอกข้อมูลนี้</button><button id="dbgClose">ปิด (Shift+D)</button></div><pre id="dbgTxt"></pre></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const video = Object.assign(document.createElement('video'), {playsInline: true, muted: true, autoplay: true});
+const view = $('#view'), ctx = view.getContext('2d'), ink = $('#ink'), ictx = ink.getContext('2d'), stage = $('#stage');
+const say = (t, cls = '') => { $('#st').textContent = t; $('#st').className = cls; };
+const pState = (t, cls = '') => { $('#pState').textContent = t; $('#pState').className = cls; };
+const badge = t => { $('#badge').textContent = t; $('#badge').classList.toggle('on', !!t); };
+
+/* ---------- view state ---------- */
+let userRot = 0, phoneRot = 0, mirror = false, zoom = 1, panX = 0, panY = 0;
+let still = null, stillKind = '';   // a held picture: a frozen video frame, or a sharp photo from the phone
+let penOn = false, penColor = '#e0603f';
+try { userRot = +localStorage.pcRot || 0; mirror = localStorage.pcMirror === '1'; } catch {}
+
+function fitSize() {
+  const dpr = devicePixelRatio || 1, w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (view.width !== w || view.height !== h) { view.width = w; view.height = h; }
+  if (ink.width !== w || ink.height !== h) {   // keep the drawing when the window changes size
+    const keep = ink.width ? (() => { const c = document.createElement('canvas'); c.width = ink.width; c.height = ink.height; c.getContext('2d').drawImage(ink, 0, 0); return c; })() : null;
+    ink.width = w; ink.height = h; if (keep) ictx.drawImage(keep, 0, 0, w, h);
+  }
+}
+// the same drawing for the screen and for a saved picture
+function paint(g, W, H, k = 1) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#141210'; g.fillRect(0, 0, W, H);
+  const src = still || (video.videoWidth > 2 ? video : null);
+  if (!src) return false;
+  const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height;
+  const rot = ((stillKind === 'photo' ? 0 : phoneRot) + userRot) % 360;   // a phone photo arrives already upright
+  const [rw, rh] = rot % 180 ? [sh, sw] : [sw, sh];
+  const s = Math.min(W / rw, H / rh) * zoom;
+  g.translate(W / 2 + panX * k, H / 2 + panY * k); g.rotate(rot * Math.PI / 180);
+  if (mirror) g.scale(-1, 1);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, -sw / 2 * s, -sh / 2 * s, sw * s, sh * s);
+  return true;
+}
+function frame() {
+  requestAnimationFrame(frame);
+  fitSize();
+  paint(ctx, view.width, view.height, devicePixelRatio || 1);
+}
+requestAnimationFrame(frame);
+
+function setZoom(z, cx = 0, cy = 0) {   // cx, cy: the point (from the middle, in CSS px) that stays put
+  z = Math.min(8, Math.max(1, z));
+  panX = cx - (cx - panX) * z / zoom; panY = cy - (cy - panY) * z / zoom; zoom = z;
+  if (zoom === 1) { panX = 0; panY = 0; }
+  $('#zoomV').textContent = Math.round(zoom * 100) + '%';
+}
+function rotate() { userRot = (userRot + 90) % 360; panX = panY = 0; try { localStorage.pcRot = userRot; } catch {} }
+function flip() { mirror = !mirror; $('#bFlip').classList.toggle('on', mirror); try { localStorage.pcMirror = mirror ? '1' : '0'; } catch {} }
+$('#bFlip').classList.toggle('on', mirror);
+
+function freeze() {
+  if (still) { still = null; stillKind = ''; $('#bFreeze').classList.remove('on'); $('#bPhoto').classList.remove('on'); badge(''); return; }
+  if (video.videoWidth < 2) return;
+  const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video, 0, 0); still = c; stillKind = 'frame';
+  $('#bFreeze').classList.add('on'); badge('หยุดภาพอยู่ · กด Space เพื่อกลับไปภาพสด');
+}
+let snapWait = null;
+async function photo() {
+  if (stillKind === 'photo') return freeze();   // second press: back to live
+  if (!phoneData?.open) { badge('ยังไม่ได้ต่อมือถือ'); setTimeout(() => badge(''), 1800); return; }
+  badge('กำลังถ่ายภาพชัดจากมือถือ…');
+  const bm = await new Promise(res => {
+    snapWait = res; phoneData.send('snap');
+    setTimeout(() => { if (snapWait === res) { snapWait = null; res(null); } }, 8000);
+  });
+  if (!bm) { badge('ถ่ายภาพชัดไม่ได้ ใช้หยุดภาพแทน'); setTimeout(() => badge(''), 2200); return; }
+  // the photo comes the way the phone held it; turn it upright the same way the live picture is
+  const r = phoneRot % 360;
+  if (r) {
+    const c = document.createElement('canvas'); [c.width, c.height] = r % 180 ? [bm.height, bm.width] : [bm.width, bm.height];
+    const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(r * Math.PI / 180); g.drawImage(bm, -bm.width / 2, -bm.height / 2);
+    still = c;
+  } else still = bm;
+  stillKind = 'photo';
+  $('#bFreeze').classList.add('on'); $('#bPhoto').classList.add('on');
+  badge(`ภาพชัด ${bm.width}×${bm.height} · กด Space เพื่อกลับไปภาพสด`);
+}
+function save() {
+  const W = view.width, H = view.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  if (!paint(g, W, H, devicePixelRatio || 1)) return;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ink, 0, 0);
+  c.toBlob(b => {
+    const a = document.createElement('a'), t = new Date();
+    a.href = URL.createObjectURL(b);
+    a.download = `กล้องพรีเซนต์-${t.toLocaleDateString('sv')}-${String(t.getHours()).padStart(2, '0')}${String(t.getMinutes()).padStart(2, '0')}${String(t.getSeconds()).padStart(2, '0')}.png`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+  badge('บันทึกภาพแล้ว'); setTimeout(() => { if ($('#badge').textContent === 'บันทึกภาพแล้ว') badge(''); }, 1500);
+}
+function pen(on = !penOn) {
+  penOn = on; $('#bPen').classList.toggle('on', penOn); $('#colors').classList.toggle('on', penOn); stage.classList.toggle('pen', penOn);
+}
+function clearInk() { ictx.clearRect(0, 0, ink.width, ink.height); }
+let torch = false;
+function light() {
+  if (!phoneData?.open) return;
+  torch = !torch; phoneData.send({type: 'torch', on: torch}); $('#bLight').classList.toggle('on', torch);
+}
+function full() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
+
+$('#bRot').onclick = rotate; $('#bFlip').onclick = flip;
+$('#bIn').onclick = () => setZoom(zoom * 1.25); $('#bOut').onclick = () => setZoom(zoom / 1.25); $('#zoomV').onclick = () => setZoom(1);
+$('#bFreeze').onclick = freeze; $('#bPhoto').onclick = photo; $('#bPen').onclick = () => pen(); $('#bClear').onclick = clearInk;
+$('#bLight').onclick = light; $('#bSave').onclick = save; $('#bFull').onclick = full;
+$('#bConn').onclick = () => $('#connect').classList.remove('hide');
+$('#cClose').onclick = () => $('#connect').classList.add('hide');
+document.querySelectorAll('#colors i').forEach(i => i.onclick = () => {
+  document.querySelectorAll('#colors i').forEach(x => x.classList.toggle('on', x === i)); penColor = i.dataset.c;
+});
+// buttons must not keep focus, or Space would press them again
+document.querySelectorAll('#tools button').forEach(b => b.addEventListener('click', () => b.blur()));
+
+/* ---------- mouse: drag to move, wheel to zoom, or draw ---------- */
+let drag = null;
+stage.addEventListener('pointerdown', e => {
+  stage.setPointerCapture(e.pointerId);
+  const dpr = devicePixelRatio || 1;
+  if (penOn) { drag = {pen: true, x: e.clientX * dpr, y: e.clientY * dpr}; return; }
+  drag = {x: e.clientX, y: e.clientY, px: panX, py: panY}; stage.classList.add('pan');
+});
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (drag.pen) {
+    const dpr = devicePixelRatio || 1, x = e.clientX * dpr, y = e.clientY * dpr;
+    ictx.strokeStyle = penColor; ictx.lineWidth = 5 * dpr; ictx.lineCap = ictx.lineJoin = 'round';
+    ictx.beginPath(); ictx.moveTo(drag.x, drag.y); ictx.lineTo(x, y); ictx.stroke();
+    drag.x = x; drag.y = y; return;
+  }
+  panX = drag.px + e.clientX - drag.x; panY = drag.py + e.clientY - drag.y;
+});
+const endDrag = () => { drag = null; stage.classList.remove('pan'); };
+stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  setZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - innerWidth / 2, e.clientY - innerHeight / 2);
+}, {passive: false});
+stage.addEventListener('dblclick', () => setZoom(zoom > 1 ? 1 : 2));
+
+/* ---------- keys (e.code, so they work on the Thai layout too) ---------- */
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const c = e.code;
+  if (c === 'KeyD' && e.shiftKey) return dbgToggle();
+  if (c === 'Space') { e.preventDefault(); freeze(); }
+  else if (c === 'KeyR') rotate();
+  else if (c === 'KeyM') flip();
+  else if (c === 'Equal' || c === 'NumpadAdd') setZoom(zoom * 1.25);
+  else if (c === 'Minus' || c === 'NumpadSubtract') setZoom(zoom / 1.25);
+  else if (c === 'Digit0' || c === 'Numpad0') setZoom(1);
+  else if (c === 'KeyP') photo();
+  else if (c === 'KeyD') pen();
+  else if (c === 'KeyC') clearInk();
+  else if (c === 'KeyL') light();
+  else if (c === 'KeyS') save();
+  else if (c === 'KeyF') full();
+  else if (c === 'Escape') { if (penOn) pen(false); else if (live) $('#connect').classList.add('hide'); }
+  else return;
+  wake();
+});
+
+/* ---------- tools hide themselves while presenting ---------- */
+let idleT = 0, live = false;
+function wake() {
+  document.body.classList.remove('idle'); clearTimeout(idleT);
+  idleT = setTimeout(() => { if (live && !penOn && !drag) document.body.classList.add('idle'); }, 2500);
+}
+addEventListener('pointermove', wake); addEventListener('pointerdown', wake); wake();
+
+/* ---------- the phone link (PeerJS / WebRTC) ---------- */
+const PREFIX = 'presentcam-nr-';
+const STUN = [{urls: 'stun:stun.l.google.com:19302'}, {urls: 'stun:stun.cloudflare.com:3478'}];
+let host = null, phoneCall = null, phoneData = null, idTries = 0, watchT = 0, lastRestart = 0;
+const newCode = () => { const c = String(1000 + Math.floor(Math.random() * 9000)); try { localStorage.pcCode = c; } catch {} return c; };
+let code = ''; try { code = localStorage.pcCode || ''; } catch {} if (!/^\d{4}$/.test(code)) code = newCode();
+
+const dbgLog = [], T0 = performance.now();
+const dlog = m => { dbgLog.push(((performance.now() - T0) / 1000).toFixed(1).padStart(6) + 's  ' + m); if (dbgLog.length > 40) dbgLog.shift(); };
+
+function startHost() {
+  if (host || !window.Peer) { if (!window.Peer) pState('โหลดตัวเชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วรีเฟรช', 'bad'); return; }
+  host = new Peer(PREFIX + code, {config: {iceServers: STUN}}); dlog('host: กำลังต่อ id=' + PREFIX + code);
+  host.on('open', () => {
+    dlog('host: พร้อม'); idTries = 0;
+    const link = new URL('cam.html?c=' + code, location.href).href;
+    $('#pCode').textContent = code; $('#pLink').textContent = link;
+    $('#qr').innerHTML = ''; new QRCode($('#qr'), {text: link, width: 200, height: 200});
+    if (!live) pState(location.protocol === 'https:' ? 'รอมือถือเชื่อมต่อ…' : 'ต้องเปิดหน้านี้จากเว็บออนไลน์ มือถือถึงจะเปิดลิงก์ได้', location.protocol === 'https:' ? '' : 'bad');
+  });
+  host.on('error', e => {
+    dlog('host error: ' + e.type);
+    // after a reload the server still holds the old id for a moment: keep the same code (the phone remembers it)
+    if (e.type === 'unavailable-id') { host.destroy(); host = null; if (++idTries > 10) { idTries = 0; code = newCode(); } setTimeout(startHost, 2000); }
+    else if (['network', 'server-error', 'disconnected', 'socket-error'].includes(e.type)) pState('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต', 'bad');
+  });
+  host.on('disconnected', () => { dlog('host: หลุดจากเซิร์ฟเวอร์ ต่อใหม่'); try { host.reconnect(); } catch {} });
+  host.on('call', c => {
+    if (phoneCall && phoneCall !== c) { try { phoneCall.close(); } catch {} }   // a reconnecting phone: keep only the new picture
+    phoneCall = c; dlog('call: มือถือโทรเข้า'); c.answer();
+    ['connectionstatechange', 'iceconnectionstatechange'].forEach(ev => c.peerConnection.addEventListener(ev, () => dlog(`call ${ev.replace('statechange', '')}=${c.peerConnection.connectionState}/${c.peerConnection.iceConnectionState}`)));
+    c.on('stream', s => usePhone(s, c));
+    c.on('close', () => dlog('call: ปิด'));
+  });
+  host.on('connection', d => {
+    phoneData = d; dlog('data: มือถือเปิดช่องข้อมูล'); torch = false; $('#bLight').classList.remove('on');
+    d.on('data', m => {
+      if (m?.type === 'rot') phoneRot = m.deg;
+      if (m?.type === 'snap' && snapWait) {
+        const w = snapWait; snapWait = null;
+        if (!m.buf) w(null); else createImageBitmap(new Blob([m.buf], {type: 'image/jpeg'})).then(w).catch(() => w(null));
+      }
+    });
+  });
+}
+
+// Same public address on both ends and no relay: both reach the internet through one exit, most often the PC on the
+// phone's own hotspot. Chrome on Android sends video only over the SIM network, so it never arrives.
+async function sameNetBlocked(pc) {
+  const loc = new Set(), rem = new Set();
+  try { (await pc.getStats()).forEach(r => {
+    if (r.type === 'local-candidate' && r.candidateType === 'srflx') loc.add(r.address || r.ip);
+    if (r.type === 'remote-candidate' && r.candidateType === 'srflx') rem.add(r.address || r.ip);
+  }); } catch {}
+  return [...loc].some(a => a && rem.has(a));
+}
+
+function usePhone(s, c) {
+  video.srcObject = s; video.play().catch(() => {});
+  live = true; $('#connect').classList.add('hide'); $('#connect').classList.add('live');
+  pState('มือถือเชื่อมต่อแล้ว', 'ok'); say('มือถือเชื่อมต่อแล้ว · รอภาพ…');
+  clearInterval(watchT);
+  let lastF = -1, stuck = 0;
+  watchT = setInterval(async () => {
+    if (video.srcObject !== s) { clearInterval(watchT); return; }
+    let f = 0;
+    try { (await c.peerConnection.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') f = r.framesDecoded || 0; }); } catch {}
+    const moving = f > lastF && lastF >= 0; lastF = f; stuck = moving ? 0 : stuck + 1;
+    if (moving) { if (stuck === 0) say(`ภาพสดจากมือถือ · ${video.videoWidth}×${video.videoHeight}`, 'ok'); return; }
+    if (stuck === 3) say('ต่อแล้วแต่ภาพไม่มา · เปิดหน้ากล้องบนมือถือค้างไว้', 'bad');
+    if (stuck >= 4 && await sameNetBlocked(c.peerConnection)) say('มือถือกับคอมออกเน็ตทางเดียวกัน (คอมเกาะฮอตสปอตมือถือ?) · ให้คอมใช้เน็ตอื่น หรือเปิดหน้ากล้องด้วย Firefox', 'bad');
+    // a link that is up but carries no picture: ask the phone to start over (at most every 20 s)
+    if (stuck >= 6 && Date.now() - lastRestart > 20000) { lastRestart = Date.now(); dlog('ไม่มีภาพ ' + stuck + ' วิ: ขอให้มือถือต่อใหม่'); try { phoneData?.open && phoneData.send('restart'); } catch {} }
+  }, 1000);
+  c.peerConnection.addEventListener('connectionstatechange', () => {
+    if (video.srcObject !== s) return;
+    const st = c.peerConnection.connectionState;
+    if (st === 'disconnected') say('สัญญาณมือถือไม่เสถียร กำลังรอ…', 'bad');
+    if (st === 'failed' || st === 'closed') say('มือถือหลุด · มือถือจะต่อใหม่เอง', 'bad');
+  });
+}
+
+/* ---------- debug panel (Shift+D) ---------- */
+async function dbgText() {
+  const L = [`หน้า: ${location.host}  เวลา ${new Date().toLocaleTimeString()}  ออนไลน์=${navigator.onLine}`,
+    `host: id=${host?.id || '-'} open=${host?.open} disconnected=${host?.disconnected}`,
+    `video: ${video.videoWidth}x${video.videoHeight} readyState=${video.readyState}`,
+    `data: ${phoneData ? 'open=' + phoneData.open : 'ไม่มี'}  rot=${phoneRot}`];
+  const pc = phoneCall?.peerConnection;
+  if (!pc) L.push('call: ยังไม่มีมือถือโทรเข้า');
+  else {
+    L.push(`call: conn=${pc.connectionState} ice=${pc.iceConnectionState}`);
+    try {
+      const st = await pc.getStats(), loc = [], rem = [];
+      st.forEach(r => {
+        if (r.type === 'local-candidate') loc.push(`${r.candidateType}/${r.protocol} ${r.address || r.ip || '?'}`);
+        if (r.type === 'remote-candidate') rem.push(`${r.candidateType}/${r.protocol} ${r.address || r.ip || '?'}`);
+        if (r.type === 'candidate-pair' && (r.nominated || r.state === 'succeeded'))
+          L.push(`  pair ${r.state}${r.nominated ? ' (ใช้อยู่)' : ''}: ${st.get(r.localCandidateId)?.candidateType}→${st.get(r.remoteCandidateId)?.candidateType} recv=${Math.round((r.bytesReceived || 0) / 1024)}KB`);
+        if (r.type === 'inbound-rtp' && r.kind === 'video')
+          L.push(`  วิดีโอเข้า: ${r.frameWidth || 0}x${r.frameHeight || 0} ${Math.round(r.framesPerSecond || 0)}fps decoded=${r.framesDecoded} codec=${st.get(r.codecId)?.mimeType || '?'}`);
+      });
+      L.push(`  ช่องทางคอม: ${loc.join(' | ') || '-'}`, `  ช่องทางมือถือ: ${rem.join(' | ') || '-'}`);
+    } catch (e) { L.push('  stats error ' + e.message); }
+  }
+  L.push('— เหตุการณ์ —', ...dbgLog);
+  return L.join('\n');
+}
+setInterval(async () => { if ($('#dbg').classList.contains('on')) $('#dbgTxt').textContent = await dbgText(); }, 1000);
+function dbgToggle() { $('#dbg').classList.toggle('on'); }
+$('#dbgClose').onclick = dbgToggle;
+$('#dbgCopy').onclick = async () => { try { await navigator.clipboard.writeText(await dbgText()); $('#dbgCopy').textContent = 'คัดลอกแล้ว'; } catch { $('#dbgCopy').textContent = 'คัดลอกไม่ได้ ถ่ายภาพหน้าจอแทน'; } };
+
+startHost();
+</script>
+</body>
+</html>
