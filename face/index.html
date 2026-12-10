@@ -454,7 +454,8 @@ kbd{display:inline-block;font-family:var(--sans);font-size:12px;line-height:1;pa
   <h2>ตั้งค่า</h2>
   <label for="sQuestions">คำถาม <span class="muted">บรรทัดละหนึ่งข้อ สุ่มมาให้ครั้งละข้อ · ข้อสอบช้อย: <code>โจทย์ | ตัวเลือก | ตัวเลือก | ...</code> ใส่ * หน้าข้อที่ถูก เช่น <code>2+3 = ? | 4 | *5 | 6 | 7</code></span></label>
   <textarea id="sQuestions"></textarea>
-  <div class="row" style="margin-top:10px"><input type="checkbox" id="sShowQ"><label for="sShowQ">แสดงคำถามหลังสุ่มได้คน</label></div>
+  <div class="row" style="margin-top:10px"><input type="checkbox" id="sOrder"><label for="sOrder">เรียงข้อตามลำดับ ไม่สุ่ม (คู่ที่ 1 ได้ข้อ 1 คู่ที่ 2 ได้ข้อ 2 ...) · โหลดหน้าใหม่เพื่อเริ่มข้อ 1</label></div>
+  <div class="row" style="margin-top:6px"><input type="checkbox" id="sShowQ"><label for="sShowQ">แสดงคำถามหลังสุ่มได้คน</label></div>
   <label for="sGrid">การค้นหาหน้า</label>
   <select id="sGrid">
     <option value="1">เร็ว — ห้องเล็ก คนอยู่ใกล้</option>
@@ -492,10 +493,11 @@ const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
 
 const DEFAULT_Q = [
-  "สรุปสิ่งที่เรียนวันนี้ใน 1 ประโยค",
-  "ยกตัวอย่างสิ่งที่เรียนวันนี้ในชีวิตจริง 1 อย่าง",
-  "มีอะไรที่ยังสงสัยอยู่ไหม?",
-  "ถ้าต้องอธิบายให้น้องฟัง จะพูดว่าอะไร?",
+  "คอมพิวเตอร์ใช้ 0 กับ 1 เหมือนกับอะไร? | *สวิตช์ไฟ เปิด = 1 ปิด = 0 | สีแดงกับสีดำ | ตัวอักษร A กับ B | เสียงดังกับเสียงเบา",
+  "ตัวอักษร 1 ตัว ใช้กี่ bit? | 1 bit | 4 bit | *8 bit | 16 bit",
+  "ที่เก็บข้อมูลในเครื่องแบบไหนเร็วที่สุด? | HDD | SSD (SATA) | *M.2 (NVMe) | Flash Drive",
+  "UFS เป็นที่เก็บข้อมูลที่อยู่ในอุปกรณ์ใด? | คอมตั้งโต๊ะ | *มือถือ | แผ่น DVD | เครื่องพิมพ์",
+  "ที่เก็บข้อมูลภายนอกแบบไหนต้องใช้อินเทอร์เน็ต? | Flash Drive | SD / microSD | *Cloud | External HDD",
 ];
 
 const $ = s => document.querySelector(s);
@@ -511,6 +513,8 @@ const S = Object.assign({duel:true, mirror:false, grid:3, minConf:0.35, duration
 const save = () => localStorage.facepick = JSON.stringify(S);
 // detection v2 (stricter close-up check) finds far more faces at these settings: move old saved settings over once
 if (S.det !== 2) { S.grid = 3; S.minConf = 0.35; S.det = 2; save(); }
+// storage-lesson question set, asked in order: load it once over the old saved list
+if (S.qv !== 2) { S.questions = DEFAULT_Q.join('\n'); S.qOrder = true; S.qv = 2; save(); }
 
 let mode = 'live';          // 'live' | 'frozen'
 let faces = [];             // {x,y,w,h,score,excluded,picked,manual}
@@ -518,7 +522,7 @@ let liveFaces = [];
 let hi = -1, flashing = false;
 let busy = false, liveBusy = false;
 let detector = null, stream = null, imageSource = null;
-let lastQ = '';
+let lastQ = '', qN = 0;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const setStatus = t => statusEl.textContent = t;
@@ -1141,6 +1145,7 @@ function fighterSVG(head, side) {
 function pickQuestion() {
   const qs = S.questions.split('\n').map(s => s.trim()).filter(Boolean);
   if (!qs.length) return '';
+  if (S.qOrder) return lastQ = qs[qN++ % qs.length];   // pair 1 → question 1, pair 2 → question 2 ...
   let q; do q = qs[Math.floor(Math.random() * qs.length)]; while (qs.length > 1 && q === lastQ);
   return lastQ = q;
 }
@@ -1614,6 +1619,8 @@ const bind = (id, key, kind, show) => {
 };
 bind('#sQuestions', 'questions', 'text');
 bind('#sShowQ', 'showQ', 'check');
+bind('#sOrder', 'qOrder', 'check');
+$('#sQuestions').addEventListener('input', () => qN = 0);
 bind('#sGrid', 'grid', 'num');
 bind('#sConf', 'minConf', 'num', '#sConfV');
 bind('#sDur', 'duration', 'num', '#sDurV');
