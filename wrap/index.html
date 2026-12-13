@@ -257,6 +257,16 @@ const wood = (() => { const c = document.createElement('canvas'); c.width = c.he
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.5); return t; })();
 const ground = new THREE.Mesh(new THREE.BoxGeometry(200, 2, 140), new THREE.MeshStandardMaterial({ map: soil, roughness: 1 }));
 ground.position.set(0, -1.02, 0); ground.receiveShadow = true; scene.add(ground);
+// home: the ground box becomes a 150 x 80 dining table on 4 legs, standing on a tiled floor
+const homeSet = new THREE.Group(); scene.add(homeSet);
+const legMat = new THREE.MeshStandardMaterial({ color: 0x8a5f3c, roughness: 0.8 });
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(5, 74, 5), legMat); l.position.set(sx * 69, -39, sz * 34); l.castShadow = true; homeSet.add(l); }
+const apron = new THREE.Mesh(new THREE.BoxGeometry(140, 7, 70), legMat); apron.position.y = -5.5; homeSet.add(apron);
+const floorTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#d9d2c4' : '#cfc7b8'; g.fillRect(i * 64, j * 64, 64, 64); }
+  g.strokeStyle = '#b9b0a0'; g.lineWidth = 2; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8); return t; })();
+const floor = new THREE.Mesh(new THREE.BoxGeometry(500, 1, 500), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 })); floor.position.y = -76.5; floor.receiveShadow = true; homeSet.add(floor);
 
 const PX = 12, STEP = 5;
 function sheetTex(top) {
@@ -354,8 +364,12 @@ const torso = limb(10, shirt); setLimb(torso, HIP, SH);
 const head = new THREE.Mesh(new THREE.SphereGeometry(8.5, 24, 16), skin); head.position.copy(HEAD); head.castShadow = true; person.add(head);
 const hair = new THREE.Mesh(new THREE.SphereGeometry(8.9, 24, 16, 0, Math.PI * 2, 0, 1.3), mat(0x2b2420)); hair.position.copy(HEAD); hair.rotation.x = -0.5; person.add(hair);
 const neck = limb(3.5, skin); setLimb(neck, SH.clone().add(V(0, 2, 1)), HEAD.clone().add(V(0, -6, -1)));
-for (const sx of [-1, 1]) { const hip = V(sx * 7, 24, -33), knee = V(sx * 9, 6, -18), foot = V(sx * 8, 4, -42);
-  setLimb(limb(6, pants), hip, knee); setLimb(limb(5, pants), knee, foot); }
+const legSets = { kneel: [], stand: [] };
+for (const sx of [-1, 1]) { const hip = V(sx * 7, 24, -33);
+  const k = [limb(6, pants), limb(5, pants)], st2 = [limb(6, pants), limb(5, pants)];
+  setLimb(k[0], hip, V(sx * 9, 6, -18)); setLimb(k[1], V(sx * 9, 6, -18), V(sx * 8, 4, -42));     // kneeling on the ground
+  setLimb(st2[0], hip, V(sx * 8, -28, -35)); setLimb(st2[1], V(sx * 8, -28, -35), V(sx * 8, -74, -33)); // standing at the table
+  legSets.kneel.push(...k); legSets.stand.push(...st2); }
 const arms = [-1, 1].map((sx) => ({ sx, up: limb(4, shirt), lo: limb(3.3, skin), hand: (() => { const h = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 10), skin); h.castShadow = true; person.add(h); return h; })() }));
 const knife = new THREE.Group(); person.add(knife);
 const blade = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 13), mat(0xd6dade, 0.25, 0.3)); blade.position.set(0, -1.2, 8); knife.add(blade);
@@ -374,7 +388,9 @@ function posePerson(time, lift) {
 function setLayout(i) { layout = i; for (let j = 0; j < 2; j++) $('l' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
 for (let j = 0; j < 2; j++) $('l' + j).onclick = () => setLayout(j);
 function setWho(i) { who = i; TXT = i ? TXT_TRAIL : TXT_HOME; for (let j = 0; j < 2; j++) $('w' + j).setAttribute('aria-pressed', j === i);
-  ground.material.map = i ? soil : wood; ground.material.needsUpdate = true; setLayout(i ? 0 : 1);
+  ground.material.map = i ? soil : wood; ground.material.needsUpdate = true;
+  ground.scale.set(i ? 1 : 0.75, 1, i ? 1 : 80 / 140); homeSet.visible = !i;
+  legSets.kneel.forEach((m) => { m.visible = !!i; }); legSets.stand.forEach((m) => { m.visible = !i; }); setLayout(i ? 0 : 1);
   document.querySelectorAll('[data-who]').forEach((el) => { el.hidden = +el.dataset.who !== i; }); }
 for (let j = 0; j < 2; j++) $('w' + j).onclick = () => setWho(j);
 
@@ -456,7 +472,7 @@ function frame(dt) {
   person.visible = cut && c >= 0.97; tab.visible = q >= 1 && !moving0;
   let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
   tab.position.set((x0p + x1p) / 2, top * 0.5, z1p + 1.2); if (cut) tab.visible = false;
-  if (cut) { shelf.visible = false; person.position.set(0, 0, 0); posePerson(st.time, top - 0.16); }
+  if (cut) { shelf.visible = false; person.position.set(0, 0, who ? 0 : -10); posePerson(st.time, top - 0.16); }
   const shelfTop = shelf.position.y + SHT / 2;
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
@@ -469,7 +485,7 @@ function frame(dt) {
     : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
     : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : (who === 0 ? 'แกง 2 หม้อ + กับข้าว 4 จาน' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม')}</small>`
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
-  $('step').textContent = st.cut && !cut ? 'พับเก็บ: ทุกส่วนพับลงไปข้างใต้ แผงเขียงในตัวอยู่บนสุด' : cut && c < 1 ? 'วางก้อนพับลง หน้าบนคือเขียงทันที' : cut ? 'เขียงอยู่ในตัวแผ่น ตอนห่อมันอยู่ด้านในเป็นพื้นรองหม้อ ตอนพับเก็บมันขึ้นมาอยู่บนสุดพอดี ไม่ต้องพกเขียง ไม่ต้องดึง ไม่มีชิ้นให้หาย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
+  $('step').textContent = cut && c >= 1 && who === 0 ? 'ยืนหั่นบนโต๊ะได้เลย ก้อนพับหนา ~2 ซม. ไม่ลื่นบนโต๊ะ หน้าบนคือเขียงในตัว เสร็จแล้วกางห่อกับข้าวต่อได้ทันที' : st.cut && !cut ? 'พับเก็บ: ทุกส่วนพับลงไปข้างใต้ แผงเขียงในตัวอยู่บนสุด' : cut && c < 1 ? 'วางก้อนพับลง หน้าบนคือเขียงทันที' : cut ? 'เขียงอยู่ในตัวแผ่น ตอนห่อมันอยู่ด้านในเป็นพื้นรองหม้อ ตอนพับเก็บมันขึ้นมาอยู่บนสุดพอดี ไม่ต้องพกเขียง ไม่ต้องดึง ไม่มีชิ้นให้หาย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving && !cut, flat = done && t === 0 && !storing;
   pin('cutmat', 'เขียงในตัว: แผ่นแข็งเกรดอาหาร คั่นด้วยบานพับ', [12, 3, 12], cut && c >= 1);
   pin('packed', 'ก้อนพับ 6–8 ชั้นเป็นฐานเขียง ไม่โยก', [-11, 1, 14], cut && c >= 1);
@@ -489,7 +505,7 @@ function frame(dt) {
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
   pin('pack', who ? 'เสียบช่องหลังเป้ได้' : 'เสียบลิ้นชัก / แขวนผนัง', [-11, 2, -13], done && q >= 1);
   if (!userMoved && cut && c < 0.95) { ctl.target.lerp(new THREE.Vector3(0, 3, 16), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(-50, 72, 105), Math.min(1, dt * 2)); }
-  else if (!userMoved && cut) { ctl.target.lerp(new THREE.Vector3(-8, 30, -6), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(80, 95, 130), Math.min(1, dt * 2)); }
+  else if (!userMoved && cut) { const H = who === 0; ctl.target.lerp(new THREE.Vector3(-8, H ? 22 : 30, H ? -16 : -6), Math.min(1, dt * 3)); cam.position.lerp(H ? new THREE.Vector3(125, 100, 190) : new THREE.Vector3(80, 95, 130), Math.min(1, dt * 2)); }
   else if (!userMoved) { const wrapped = t > 0.5 || q > 0.3, near = wrapped || st.tau > 0.5, span = q > 0.5 ? 34 : wrapped ? 42 : near ? 50 : 95, cy = q > 0.5 ? 1 : wrapped || near ? 4 : 0;
     ctl.target.lerp(new THREE.Vector3(q > 0.5 ? -11 : 0, cy, q > 0.5 ? -13 : 0), Math.min(1, dt * 3));
     const dist = 20 + span * 1.3, c = ctl.target; cam.position.lerp(new THREE.Vector3(c.x - 0.42 * dist, 0.62 * dist, c.z + 0.72 * dist), Math.min(1, dt * 2)); }
