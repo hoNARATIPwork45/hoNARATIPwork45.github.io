@@ -79,7 +79,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
 
   <div class="grid">
     <div class="card"><b>1 ชิ้น</b><span>ฝาชี + โต๊ะ + ชั้น 2 ชั้น + เขียง + ที่เก็บ จบในชิ้นเดียว</span></div>
-    <div class="card"><b>ระบายไอ</b><span>ตาข่ายละเอียด &lt; 0.3 มม. 2 จุดบนหลังคา ไอร้อนออกได้ ไม่เป็นหยดน้ำ มดลอดไม่ได้</span></div>
+    <div class="card"><b>ระบายไอ</b><span>ตาข่ายละเอียด &lt; 0.3 มม. 4 มุมบนหลังคา ไอร้อนออกได้ ไม่เป็นหยดน้ำ มดลอดไม่ได้</span></div>
     <div class="card"><b>~330 ก.</b><span>แผ่น PP บาง 0.5 มม. + ขอบแม่เหล็ก + ชั้นลอยที่ยึดติดแผ่น</span></div>
     <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูบนโต๊ะกินข้าว</span></div>
     <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
@@ -268,7 +268,7 @@ const MAG = (() => { const P = WC.build(1), F0 = WC.F, PRf = WC.PROFILE, sX = F0
   const pts = []; for (const sz of [-1, 1]) for (const xw of [-7, 7]) { const sx = xw > 0 ? 1 : -1;
     pts.push({ x: find((p) => p.id === 'strip' && p.sx === sx && p.sz === sz, sz * (ZE - 1.2), xw, sx > 0 ? X0 : -XE, sx > 0 ? XE : -X0), z: sz * (ZE - 1.2), wall: [xw, sz * (F0 + 1.3)] }); }
   return { steel, pts }; })();
-const VENTS = [[X0 + 7, -8], [X0 + 7, 8]];
+const VENTS = [[X0 + 3.5, -10.5], [X0 + 3.5, 10.5], [-(X0 + 3.5), -10.5], [-(X0 + 3.5), 10.5]];   // 4 corners of the roof
 function sheetTex(top) {
   const c = document.createElement('canvas'); c.width = Math.round(2 * XE * PX); c.height = Math.round(2 * ZE * PX); const g = c.getContext('2d');
   const X = (x) => (x + XE) * PX, Z = (z) => (z + ZE) * PX;
@@ -357,9 +357,9 @@ function campPlate(col) { const g = new THREE.Group(), w = mat(0xd9dde0, 0.4, 0.
   const food = new THREE.Mesh(new THREE.SphereGeometry(4.8, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(col)); food.scale.y = 0.4; food.position.y = 1; g.add(food);
   scene.add(g); return g; }
 // [object, loose position, final position, level, layout] layout 0 normal, 1 maximum
-const VENTW = (() => { const roof = WC.build(1).find((p) => p.id === 'roof' && p.sx > 0); return VENTS.map(([x, z]) => roof.map([x, z])); })();
+const VENTW = (() => { const P = WC.build(1); return VENTS.map(([x, z]) => P.find((p) => p.id === 'roof' && p.sx === Math.sign(x)).map([x, z])); })();
 const steamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, roughness: 1, depthWrite: false });
-const steam = []; for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), steamMat.clone()); m.visible = false; scene.add(m); steam.push({ m, v: i % 2, ph: i / 8 }); }
+const steam = []; for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), steamMat.clone()); m.visible = false; scene.add(m); steam.push({ m, v: i % 4, ph: (i >> 2) / 6 + (i % 4) * 0.13 }); }
 const cutBowl = lowBowl(); cutBowl.visible = false;   // chopped veg on the side shelf in cutting mode
 const dishes = [[pot(), [-33, 14], [-7.6, 0], 0, 0], [lunchBox(), [33, -14], [7.5, 0], 0, 0], [lowBowl(), [31, 15], [7.5, 2], 1, 0],
   [pot(), [-34, 15], [-7.6, -7.3], 0, 1], [pot(), [-34, -15], [-7.6, 7.3], 0, 1],
@@ -533,7 +533,7 @@ function frame(dt) {
   pin('end', 'มุมจีบแบบห่อของขวัญ', [F - 4, 6, F + 2.8], done && t >= 1 && !storing);
   pin('vent', 'ช่องระบายไอ ตาข่าย < 0.3 มม. ไอออกได้ มดเข้าไม่ได้', [VENTW[1][0], VENTW[1][1] + 1, VENTW[1][2]], done && t >= 1 && !storing);
   pin('seam', 'แม่เหล็กซ่อนใต้ขอบหลังคา (ติดมากับแผ่น)', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
-  pin('ventflat', 'ช่องระบายไอ 2 จุด', [X0 + 7, 0.3, 8], flat && st.tau < 0.5);
+  pin('ventflat', 'ช่องระบายไอ 4 มุม', [X0 + 7, 0.3, 8], flat && st.tau < 0.5);
   pin('magflat', 'แถบแม่เหล็กติดมากับแผ่นตั้งแต่แรก', [XE - 1, 0.2, -8], flat && st.tau < 0.5);
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
   pin('pack', who ? 'เสียบช่องหลังเป้ได้' : 'เสียบลิ้นชัก / แขวนผนัง', [-11, 2, -13], done && q >= 1);
