@@ -76,7 +76,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูเป็นโต๊ะบนพื้นดิน</span></div>
     <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
     <div class="card"><b>สูงสุด 6 ชิ้น</b><span>หม้อสนาม Ø14 × 2 + จานแคมป์ Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)</span></div>
-    <div class="card"><b>26×28 ซม.</b><span>แผ่นรองหั่นลูกฟูก 3 มม. พับขา 5.5 ซม. เป็นชั้นลอย 15×28</span></div>
+    <div class="card"><b>26×28 ซม.</b><span>แผ่นรองหั่นลูกฟูก 3 มม. ติดกับแผ่นห่อด้วยบานพับ TPU พับขา 5.5 ซม. เป็นชั้นลอย 15×28</span></div>
     <div class="card"><b>~23×28×2 ซม.</b><span>ตอนพับเก็บ เสียบช่องหลังเป้ได้</span></div>
   </div>
 
@@ -84,7 +84,9 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <h2>ต่างจากรุ่นบ้านอย่างไร</h2>
     <ul>
       <li><b>เบาและบาง:</b> ใช้โมดูลเดียว แผ่นบาง 0.5 มม. ตารางเส้นพับทุก 5 ซม.</li>
-      <li><b>ชั้นลอยจากแผ่นรองหั่น:</b> แผ่นลูกฟูก PP 3 มม. (~35 ก.) ใช้หั่นตอนทำอาหาร แล้วพับขอบสองข้างลงเป็นขา ได้ชั้นสูง 5.5 ซม. ไม่ต้องพกชิ้นเพิ่ม</li>
+      <li><b>แผ่นรองหั่นติดกับแผ่นห่อ:</b> แผ่นลูกฟูก PP 3 มม. (~35 ก.) ยึดกับกลางพื้นด้วยบานพับ TPU ที่ขอบขาข้างหนึ่ง ไม่หาย ไม่ต้องพกแยก</li>
+      <li><b>โหมดหั่น:</b> พับแผ่นห่อซ้อนไว้ข้างใต้ เหลือแผ่นรองหั่นด้านบน ได้เขียงหนา ไม่ลื่น ไม่เปื้อนดิน</li>
+      <li><b>ชั้นลอย:</b> พับขอบแผ่นรองหั่นสองข้างลงเป็นขา ได้ชั้นสูง 5.5 ซม.</li>
       <li><b>สูงราว 12 ซม.:</b> หม้อสนามตั้งได้เต็มความสูงข้างหนึ่ง อีกข้างแบ่ง 2 ชั้น</li>
       <li><b>รูร้อยเชือกที่มุม:</b> ห่อแล้วแขวนกิ่งไม้ได้ ช่วยกันมดและสัตว์อีกชั้น</li>
       <li><b>หลักการเดียวกับรุ่นบ้าน:</b> พื้นปิด ผนังพับสองข้อ มุมจีบ ล็อกด้วยแม่เหล็ก</li>
@@ -305,9 +307,9 @@ const veg = new THREE.Group(); person.add(veg);
 const cuc = new THREE.Mesh(new THREE.CapsuleGeometry(1.8, 12, 6, 14), mat(0x4f8a3c, 0.6)); cuc.rotation.z = Math.PI / 2; cuc.position.set(-4, 2.7, 3); cuc.castShadow = true; veg.add(cuc);
 for (let i = 0; i < 6; i++) { const sl = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.4, 16), mat(0xbfd99a, 0.6)); sl.rotation.z = Math.PI / 2 + (i % 2) * 0.3; sl.position.set(6 + i * 0.9, 1.1, 2 + (i % 3) * 1.2); sl.rotation.x = Math.PI / 2; veg.add(sl); }
 const carrot = new THREE.Mesh(new THREE.ConeGeometry(1.6, 13, 14), mat(0xe07b2a, 0.6)); carrot.rotation.z = Math.PI / 2; carrot.position.set(2, 2.5, -8); carrot.castShadow = true; veg.add(carrot);
-function posePerson(time) {
+function posePerson(time, lift) {
   const chop = Math.max(0, Math.sin(time * 7)) * 7;
-  const targets = { '-1': V(-9, 4.5, 3), '1': V(7, 3.5 + chop, -1) };
+  const targets = { '-1': V(-9, 4.5 + lift, 3), '1': V(7, 3.5 + lift + chop, -1) }; veg.position.y = lift;
   for (const a of arms) { const sh = V(a.sx * 15, 64, -17), hand = targets[a.sx];
     const mid = sh.clone().add(hand).multiplyScalar(0.5).add(V(a.sx * 9, -6, -6));
     setLimb(a.up, sh, mid); setLimb(a.lo, mid, hand); a.hand.position.copy(hand); }
@@ -355,7 +357,7 @@ function frame(dt) {
   const speed = st.tau > 1 && st.tau < 2 || st.tgt === 2 && st.tau >= 1 && st.tau < 2 ? 1 / 4 : st.tau > 3 || st.tgt > 3 && st.tau >= 3 ? 1 / 6 : 1 / 1.4;
   if (st.tau !== st.tgt) st.tau += Math.sign(st.tgt - st.tau) * Math.min(dt * speed, Math.abs(st.tgt - st.tau));
   const cut = st.cut; st.time += dt;
-  const q = cut ? 1 : Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0, PK = cut ? [-42, 0, 24] : [0, 0, 0];
+  const q = cut ? 1 : Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0, PK = cut ? [11.5, 0, 13.85] : [0, 0, 0];   // cutting mode: folded sheet centred under the mat
   const t = storing ? 1 - ease(q / 0.3) : Math.min(1, Math.max(0, st.tau - 1)), sk = storing ? 1 - ease(q / 0.12) : ease(st.tau - 2);
   const k1 = ease((q - 0.34) / 0.2), k2 = ease((q - 0.56) / 0.2), k3 = ease((q - 0.78) / 0.22);
   st.xr += ((xray ? 1 : 0) - st.xr) * Math.min(1, dt * 8);
@@ -378,7 +380,9 @@ function frame(dt) {
   shelf.visible = q < 0.3 || cut;
   shelf.position.set(cut ? 0 : 7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
   legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; });
-  person.visible = cut; if (cut) { person.position.set(0, shelf.position.y + SHT / 2 - 0.26, 0); posePerson(st.time); }
+  person.visible = cut;
+  if (cut) { let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]); shelf.position.y = top + SHT / 2 + 0.05;
+    person.position.set(0, 0, 0); posePerson(st.time, shelf.position.y + SHT / 2 - 0.26); }
   const shelfTop = shelf.position.y + SHT / 2;
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
@@ -387,14 +391,15 @@ function frame(dt) {
   locks.forEach((m) => { m.visible = sk > 0.01; m.scale.set(Math.max(sk, 0.001) * pulse, 1, Math.max(sk, 0.001) * pulse); });
   const step = st.tau >= 3.99 ? 4 : st.tau >= 2.99 ? 3 : st.tau >= 1.99 ? 2 : st.tau >= 0.99 ? 1 : 0, moving = st.tau !== st.tgt;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
-  $('dim').innerHTML = cut ? 'โหมดหั่น<small>แผ่นห่อพับเก็บ 23×28 ซม. เหลือแค่แผ่นรองหั่น 26×28 ซม.</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · แผ่นรองหั่นอยู่ข้างใน</small>`
+  $('dim').innerHTML = cut ? 'โหมดหั่น<small>แผ่นห่อพับซ้อนอยู่ข้างใต้ เหลือแผ่นรองหั่น 26×28 ซม. ด้านบน</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · แผ่นรองหั่นอยู่ข้างใน</small>`
     : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
     : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม'}</small>`
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
-  $('step').textContent = cut ? 'พับแผ่นห่อเก็บไว้ข้าง ๆ ใช้แค่แผ่นรองหั่นลูกฟูกวางบนพื้นหรือบนก้อนหิน หั่นผักได้เลย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
+  $('step').textContent = cut ? 'พับแผ่นห่อทั้งหมดซ้อนไว้ใต้แผ่นรองหั่น (ติดกันด้วยบานพับ) ได้เขียงหนาขึ้น ไม่ลื่น ไม่เปื้อนดิน หั่นผักได้เลย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving && !cut, flat = done && t === 0 && !storing;
-  pin('cutmat', 'แผ่นรองหั่นลูกฟูก 26×28 ซม.', [12, 1.2, 12], cut);
-  pin('packed', 'แผ่นห่อพับเก็บ 23×28×2 ซม.', [-50, 3, 12], cut);
+  pin('cutmat', 'แผ่นรองหั่น (ติดกับแผ่นห่อ)', [12, 3, 12], cut);
+  pin('packed', 'แผ่นห่อพับซ้อนอยู่ข้างใต้', [-12, 1, 15], cut);
+  pin('hinge2', 'บานพับ TPU ยึดแผ่นรองหั่นกับแผ่นห่อ', [-13, 2.5, 0], cut);
   pin('mat', 'แผ่นรองหั่นลูกฟูก 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
   pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
   pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
