@@ -252,14 +252,31 @@ const edges = new THREE.LineSegments(new THREE.BufferGeometry(), edgeMat); edges
 // corrugated cutting mat that folds into a shelf, camping pot, a lunch box under the shelf, a bowl on top
 const mat = (c, r = 0.9, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
 const LEGH = 5.5, TOPW = 15, SHT = 0.3;
-const flute = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
-  g.fillStyle = '#e9e2cf'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(150,140,115,.35)'; for (let y = 0; y < 64; y += 8) g.fillRect(0, y, 64, 2);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 4); return t; })();
-const shelfMat = new THREE.MeshStandardMaterial({ map: flute, roughness: 0.6 });
+// board face: charcoal knife-safe HDPE, sage living hinges, juice groove, ruler ticks, wordmark (one canvas over the whole 26 x 28 board)
+const BW = LEGH * 2 + TOPW, BPX = 40;
+const boardTex = (() => { const c = document.createElement('canvas'); c.width = BW * BPX; c.height = 28 * BPX; const g = c.getContext("2d"), X = (v) => v * BPX;
+  g.fillStyle = '#2c3031'; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.025)' : 'rgba(0,0,0,.05)'; g.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2); }
+  g.fillStyle = '#8fa898'; for (const x of [LEGH, LEGH + TOPW]) g.fillRect(X(x) - X(0.3), 0, X(0.6), c.height);           // living hinges
+  g.fillStyle = 'rgba(255,255,255,.06)'; for (let x = LEGH + 1.5; x < LEGH + TOPW - 1; x += 1.5) for (let z = 2; z < 27; z += 1.5) g.fillRect(X(x), X(z), 2, 2); // cut grid dots
+  const rr = (x, y, w, h, k) => { g.beginPath(); g.roundRect(X(x), X(y), X(w), X(h), X(k)); };
+  g.lineWidth = X(0.4); g.strokeStyle = '#1d2021'; rr(LEGH + 1, 1, TOPW - 2, 26, 1.6); g.stroke();                       // juice groove
+  g.lineWidth = X(0.08); g.strokeStyle = 'rgba(255,255,255,.18)'; rr(LEGH + 1.18, 1.18, TOPW - 2.36, 25.64, 1.45); g.stroke();
+  g.fillStyle = '#c9cfcc'; g.font = `600 ${X(0.55)}px system-ui,sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let z = 1; z < 28; z++) { const big = z % 5 === 0; g.fillRect(X(0.4), X(z) - 1, X(big ? 1.4 : 0.7), 2); if (big) g.fillText(String(z), X(2), X(z)); } // ruler (cm)
+  g.save(); g.translate(X(BW - LEGH / 2), X(14)); g.rotate(-Math.PI / 2); g.textAlign = 'center';
+  g.fillStyle = '#8fa898'; g.font = `700 ${X(1.05)}px system-ui,sans-serif`; g.fillText('W R A P   C O V E R', 0, -X(0.7));
+  g.fillStyle = 'rgba(201,207,204,.6)'; g.font = `500 ${X(0.55)}px system-ui,sans-serif`; g.fillText('TRAIL · KNIFE-SAFE · 26 × 28', 0, X(0.8)); g.restore();
+  g.fillStyle = '#e07b2a'; g.beginPath(); g.arc(X(BW - 1.3), X(26.7), X(0.35), 0, 7); g.fill();                         // accent dot
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; })();
+const sideMat = mat(0x24282a, 0.7), gripMat = mat(0x8fa898, 0.95);
+function boardPiece(x0, w) { const t = boardTex.clone(); t.needsUpdate = true; t.repeat.set(w / BW, 1); t.offset.set(x0 / BW, 0);
+  const top = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 });
+  return [sideMat, sideMat, top, gripMat, sideMat, sideMat]; }
 const shelf = new THREE.Group(); scene.add(shelf);
-const shelfBoard = new THREE.Mesh(new THREE.BoxGeometry(TOPW, SHT, 28), shelfMat); shelfBoard.castShadow = shelfBoard.receiveShadow = true; shelf.add(shelfBoard);
+const shelfBoard = new THREE.Mesh(new THREE.BoxGeometry(TOPW, SHT, 28), boardPiece(LEGH, TOPW)); shelfBoard.castShadow = shelfBoard.receiveShadow = true; shelf.add(shelfBoard);
 const legs = [-1, 1].map((sx) => { const p = new THREE.Group(); p.position.set(sx * TOPW / 2, 0, 0);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(LEGH, SHT, 28), shelfMat); m.position.x = sx * LEGH / 2; m.castShadow = m.receiveShadow = true; p.add(m); shelf.add(p); return { p, sx }; });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(LEGH, SHT, 28), boardPiece(sx < 0 ? 0 : LEGH + TOPW, LEGH)); m.position.x = sx * LEGH / 2; m.castShadow = m.receiveShadow = true; p.add(m); shelf.add(p); return { p, sx }; });
 function pot() { const g = new THREE.Group(), metal = mat(0xb4b8bc, 0.4, 0.15);
   const body = new THREE.Mesh(new THREE.CylinderGeometry(7, 6.7, 8, 40), metal); body.position.y = 4; body.castShadow = true; g.add(body);
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 0.4, 40), metal); lid.position.y = 8.2; g.add(lid);
@@ -404,10 +421,10 @@ function frame(dt) {
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
   $('step').textContent = st.cut && !cut ? 'คลี่ห่อออกก่อน ยกของออก' : cut && c < 1 ? 'ยกแผ่นรองหั่น พับแผ่นห่อเป็นก้อน 23×28 ซม. แล้วพลิกแผ่นรองมาวางทับ' : cut ? 'พับแผ่นห่อทั้งหมดซ้อนไว้ใต้แผ่นรองหั่น (ติดกันด้วยบานพับ) ได้เขียงหนาขึ้น ไม่ลื่น ไม่เปื้อนดิน หั่นผักได้เลย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving && !cut, flat = done && t === 0 && !storing;
-  pin('cutmat', 'แผ่นรองหั่น (ติดกับแผ่นห่อ)', [12, 3, 12], cut && c >= 1);
+  pin('cutmat', 'เขียง HDPE ดำด้าน มีร่องกันน้ำ + ไม้บรรทัด', [12, 3, 12], cut && c >= 1);
   pin('packed', 'แผ่นห่อพับซ้อนอยู่ข้างใต้', [-12, 1, 15], cut && c >= 1);
   pin('hinge2', 'บานพับ TPU ยึดแผ่นรองหั่นกับแผ่นห่อ', [-13, 2.5, 0], cut && c >= 1);
-  pin('mat', 'แผ่นรองหั่นลูกฟูก 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
+  pin('mat', 'เขียง HDPE ดำด้าน 26×28 ซม. มีไม้บรรทัด', [-9, 0.6, 9], flat && st.tau < 0.5);
   pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
   pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
   pin('hole', 'รูร้อยเชือกแขวนกิ่งไม้', [XE - 1.6, 0.2, ZE - 1.6], flat && st.tau < 0.5);
@@ -421,7 +438,7 @@ function frame(dt) {
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
   pin('pack', 'เสียบช่องหลังเป้ได้', [-11, 2, -13], done && q >= 1);
   if (!userMoved && cut && c < 0.95) { ctl.target.lerp(new THREE.Vector3(0, 6, 4), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(-30, 62, 92), Math.min(1, dt * 2)); }
-  else if (!userMoved && cut) { ctl.target.lerp(new THREE.Vector3(-14, 40, -10), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(115, 118, 185), Math.min(1, dt * 2)); }
+  else if (!userMoved && cut) { ctl.target.lerp(new THREE.Vector3(-8, 30, -6), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(80, 95, 130), Math.min(1, dt * 2)); }
   else if (!userMoved) { const wrapped = t > 0.5 || q > 0.3, near = wrapped || st.tau > 0.5, span = q > 0.5 ? 34 : wrapped ? 42 : near ? 50 : 95, cy = q > 0.5 ? 1 : wrapped || near ? 4 : 0;
     ctl.target.lerp(new THREE.Vector3(q > 0.5 ? -11 : 0, cy, q > 0.5 ? -13 : 0), Math.min(1, dt * 3));
     const dist = 20 + span * 1.3, c = ctl.target; cam.position.lerp(new THREE.Vector3(c.x - 0.42 * dist, 0.62 * dist, c.z + 0.72 * dist), Math.min(1, dt * 2)); }
