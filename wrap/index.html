@@ -76,7 +76,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูเป็นโต๊ะบนพื้นดิน</span></div>
     <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
     <div class="card"><b>สูงสุด 6 ชิ้น</b><span>หม้อสนาม Ø14 × 2 + จานแคมป์ Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)</span></div>
-    <div class="card"><b>26×28 ซม.</b><span>แผ่นรองหั่นลูกฟูก 3 มม. ติดกับแผ่นห่อด้วยบานพับ TPU พับขา 5.5 ซม. เป็นชั้นลอย 15×28</span></div>
+    <div class="card"><b>26×28 ซม.</b><span>เขียง HDPE ดำด้าน ซ่อนในช่องของก้อนพับ ดึงออกมาใช้ พับขา 5.5 ซม. เป็นชั้นลอย 15×28</span></div>
     <div class="card"><b>~23×28×2 ซม.</b><span>ตอนพับเก็บ เสียบช่องหลังเป้ได้</span></div>
   </div>
 
@@ -84,7 +84,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <h2>ต่างจากรุ่นบ้านอย่างไร</h2>
     <ul>
       <li><b>เบาและบาง:</b> ใช้โมดูลเดียว แผ่นบาง 0.5 มม. ตารางเส้นพับทุก 5 ซม.</li>
-      <li><b>แผ่นรองหั่นติดกับแผ่นห่อ:</b> แผ่นลูกฟูก PP 3 มม. (~35 ก.) ยึดกับกลางพื้นด้วยบานพับ TPU ที่ขอบขาข้างหนึ่ง ไม่หาย ไม่ต้องพกแยก</li>
+      <li><b>เขียงซ่อนได้:</b> ตอนเก็บ เขียงพับขาเหลือ 15×28 ซม. แล้วสอดเข้าช่องซ่อนในก้อนพับ จะใช้ก็ดึงแถบส้มออกมา ไม่หาย ไม่ต้องพกแยก</li>
       <li><b>โหมดหั่น:</b> พับแผ่นห่อซ้อนไว้ข้างใต้ เหลือแผ่นรองหั่นด้านบน ได้เขียงหนา ไม่ลื่น ไม่เปื้อนดิน</li>
       <li><b>ชั้นลอย:</b> พับขอบแผ่นรองหั่นสองข้างลงเป็นขา ได้ชั้นสูง 5.5 ซม.</li>
       <li><b>สูงราว 12 ซม.:</b> หม้อสนามตั้งได้เต็มความสูงข้างหนึ่ง อีกข้างแบ่ง 2 ชั้น</li>
@@ -274,6 +274,7 @@ function boardPiece(x0, w) { const t = boardTex.clone(); t.needsUpdate = true; t
   const top = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 });
   return [sideMat, sideMat, top, gripMat, sideMat, sideMat]; }
 const shelf = new THREE.Group(); scene.add(shelf);
+const tab = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 2.6), new THREE.MeshStandardMaterial({ color: 0xe07b2a, roughness: 0.7 })); tab.castShadow = true; scene.add(tab); tab.visible = false;
 const shelfBoard = new THREE.Mesh(new THREE.BoxGeometry(TOPW, SHT, 28), boardPiece(LEGH, TOPW)); shelfBoard.castShadow = shelfBoard.receiveShadow = true; shelf.add(shelfBoard);
 const legs = [-1, 1].map((sx) => { const p = new THREE.Group(); p.position.set(sx * TOPW / 2, 0, 0);
   const m = new THREE.Mesh(new THREE.BoxGeometry(LEGH, SHT, 28), boardPiece(sx < 0 ? 0 : LEGH + TOPW, LEGH)); m.position.x = sx * LEGH / 2; m.castShadow = m.receiveShadow = true; p.add(m); shelf.add(p); return { p, sx }; });
@@ -342,7 +343,7 @@ const locks = []; for (const sz of [-1, 1]) for (const x of [-7, 7]) { const m =
 
 const st = { tau: 0, tgt: 0, xr: 0, cut: false, time: 0, ck: 0 };
 const TXT = ['ปูแผ่นกับพื้นดินเป็นโต๊ะกินข้าว พื้นแผ่นกันดินกับมด แผ่นรองหั่นลูกฟูกวางตรงกลาง ใช้หั่นตอนทำอาหาร', 'พับขอบแผ่นรองหั่นลงเป็นขา ได้ชั้นลอยสูง 5.5 ซม. หม้อสนามข้างหนึ่ง กล่องข้าวใต้ชั้น ชามบนชั้น', 'พับผนังสองข้อ สูงราว 12 ซม. มุมจีบแนบผนังหัวท้าย หลังคาสองฝั่งทับกัน ปลายพับลงแบบห่อของขวัญ', 'กดปิด แม่เหล็กดูดติดเอง ร้อยเชือกที่รูมุมแล้วแขวนกิ่งไม้ได้', 'เก็บ: พับขาแผ่นรองหั่นเข้า พับแผ่นครึ่งตามยาว พับปลายสองข้างเข้า แล้วพับครึ่งอีกที แผ่นรองหั่นสอดไว้ข้างใน'];
-function setCut(on) { st.cut = on; st.ck = 0; if (on) st.tgt = 0; $('cut').setAttribute('aria-pressed', on); if (on) for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', false); userMoved = false; }
+function setCut(on) { st.cut = on; st.ck = 0; if (on) st.tgt = 4; $('cut').setAttribute('aria-pressed', on); if (on) for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', false); userMoved = false; }
 $('cut').onclick = () => { stopPlay(); setCut(!st.cut); if (!st.cut) go(Math.round(st.tgt)); };
 function go(i) { if (st.cut) setCut(false); st.tgt = i; for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
 for (let j = 0; j < 5; j++) $('s' + j).onclick = () => { stopPlay(); go(j); };
@@ -376,10 +377,12 @@ function frame(dt) {
   st.time += dt;
   // cutting mode: first unwrap to flat (tau -> 0), then ck runs 0..1 over ~5 s:
   // mat lifts off, sheet folds up (storage folds), pack slides under the mat, mat drops onto it, person appears
-  if (st.cut && st.tau === 0) st.ck = Math.min(1, st.ck + dt / 5);
-  const cut = st.cut && st.tau === 0, c = cut ? st.ck : 0;
-  const foldK = ease((c - 0.18) / 0.5), slideK = ease((c - 0.7) / 0.12), lift = ease((c - 0.04) / 0.14) - ease((c - 0.82) / 0.13);
-  const q = cut ? 0.3 + 0.7 * foldK : Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0, PK = [11.5 * slideK, 0, 13.85 * slideK];
+  if (st.cut && st.tau === 4) st.ck = Math.min(1, st.ck + dt / 5);
+  const cut = st.cut && st.tau === 4, c = cut ? st.ck : 0;
+  // board hides in a slot inside the folded pack (legs folded over the top, 15 x 28 x 1 cm); cutting mode pulls it out:
+  // slide out of the slot (+z), unfold the legs, lay it on the pack
+  const outK = ease((c - 0.1) / 0.3), openK = ease((c - 0.45) / 0.18), backK = ease((c - 0.68) / 0.22);
+  const q = Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0, PK = cut ? [11.5, 0, 13.85] : [0, 0, 0];
   const t = storing ? 1 - ease(q / 0.3) : Math.min(1, Math.max(0, st.tau - 1)), sk = storing ? 1 - ease(q / 0.12) : ease(st.tau - 2);
   const k1 = ease((q - 0.34) / 0.2), k2 = ease((q - 0.56) / 0.2), k3 = ease((q - 0.78) / 0.22);
   st.xr += ((xray ? 1 : 0) - st.xr) * Math.min(1, dt * 8);
@@ -397,16 +400,22 @@ function frame(dt) {
       if ((Math.abs(a[0]) === XE && a[0] === b[0]) || (Math.abs(a[1]) === ZE && a[1] === b[1])) { const A = pq[i], B = pq[(i + 1) % pq.length]; ed.push(A[0], A[1] + 0.15, A[2], B[0], B[1] + 0.15, B[2]); } } }
   for (const m of [mTop, mBot]) { m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.geometry.deleteAttribute('normal'); m.geometry.computeVertexNormals(); }
   edges.geometry.setAttribute('position', new THREE.Float32BufferAttribute(ed, 3));
+  let x0p = 1e9, x1p = -1e9, z0p = 1e9, z1p = -1e9; for (let i = 0; i < pos.length; i += 3) { x0p = Math.min(x0p, pos[i]); x1p = Math.max(x1p, pos[i]); z0p = Math.min(z0p, pos[i + 2]); z1p = Math.max(z1p, pos[i + 2]); }
+  const moving0 = st.tau !== st.tgt;
   // shelf: legs swing down from flat (0) to vertical (90°), lifting the top; the shelf slides to the right half
   const up = storing ? 1 - ease((q - 0.12) / 0.16) : ease(st.tau / 0.45), phi = up * Math.PI / 2;
   shelf.visible = q < 0.3 || cut;
   shelf.position.set(cut ? 0 : 7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
-  legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; });
-  person.visible = cut && c >= 0.97;
-  if (cut) { let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
-    const y0 = 0.26 + SHT * 1.5, y1 = top + SHT / 2 + 0.05;
-    shelf.position.y = y0 + (y1 - y0) * slideK + 16 * lift; shelf.rotation.z = 0.25 * lift * Math.sin(Math.PI * Math.min(1, c / 0.3));
-    person.position.set(0, 0, 0); posePerson(st.time, y1 + SHT / 2 - 0.26); } else shelf.rotation.z = 0;
+  legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; p.position.y = 0; });
+  person.visible = cut && c >= 0.97; tab.visible = cut || (q >= 1 && !moving0);
+  let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
+  const pcx = cut ? 0 : (x0p + x1p) / 2, pcz = cut ? 0 : (z0p + z1p) / 2, pz1 = cut ? 14 : z1p;
+  tab.position.set(pcx, top * 0.5, pz1 + 1.2 - (cut ? 0 : 0) + (cut ? 30 * outK * (1 - backK) : 0));
+  if (cut) { const fold = 1 - openK, yIn = top * 0.5, y1 = top + SHT / 2 + 0.05;
+    shelf.visible = true;
+    shelf.position.set(0, yIn + (y1 - yIn) * backK + Math.sin(Math.PI * backK) * 8, 32 * outK * (1 - backK));
+    legs.forEach(({ p, sx }) => { p.rotation.z = sx * (Math.PI - 0.02) * fold; p.position.y = SHT * fold; });
+    person.position.set(0, 0, 0); posePerson(st.time, y1 + SHT / 2 - 0.26); }
   const shelfTop = shelf.position.y + SHT / 2;
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
@@ -415,15 +424,15 @@ function frame(dt) {
   locks.forEach((m) => { m.visible = sk > 0.01; m.scale.set(Math.max(sk, 0.001) * pulse, 1, Math.max(sk, 0.001) * pulse); });
   const step = st.tau >= 3.99 ? 4 : st.tau >= 2.99 ? 3 : st.tau >= 1.99 ? 2 : st.tau >= 0.99 ? 1 : 0, moving = st.tau !== st.tgt;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
-  $('dim').innerHTML = cut && c < 1 ? 'กำลังพับเป็นเขียง…<small>' + (c < 0.18 ? 'ยกแผ่นรองหั่นขึ้น (ยังติดบานพับ)' : c < 0.7 ? 'พับแผ่นห่อตามเส้นพับเก็บ' : c < 0.82 ? 'สอดแผ่นที่พับแล้วเข้าใต้แผ่นรอง' : 'วางแผ่นรองหั่นทับ') + '</small>' : cut ? 'โหมดหั่น<small>แผ่นห่อพับซ้อนอยู่ข้างใต้ เหลือแผ่นรองหั่น 26×28 ซม. ด้านบน</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · แผ่นรองหั่นอยู่ข้างใน</small>`
+  $('dim').innerHTML = cut && c < 1 ? 'ดึงเขียงออก…<small>' + (c < 0.1 ? 'จับแถบส้มที่ขอบก้อนพับ' : c < 0.42 ? 'ดึงเขียงออกจากช่องซ่อน' : c < 0.66 ? 'กางขาเขียงออก เป็นแผ่น 26×28' : 'วางเขียงทับก้อนพับ') + '</small>' : cut ? 'โหมดหั่น<small>เขียงซ่อนในก้อนพับ ดึงออกมาวางทับใช้หั่นได้เลย</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · เขียงซ่อนอยู่ในช่อง</small>`
     : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
     : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม'}</small>`
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
-  $('step').textContent = st.cut && !cut ? 'คลี่ห่อออกก่อน ยกของออก' : cut && c < 1 ? 'ยกแผ่นรองหั่น พับแผ่นห่อเป็นก้อน 23×28 ซม. แล้วพลิกแผ่นรองมาวางทับ' : cut ? 'พับแผ่นห่อทั้งหมดซ้อนไว้ใต้แผ่นรองหั่น (ติดกันด้วยบานพับ) ได้เขียงหนาขึ้น ไม่ลื่น ไม่เปื้อนดิน หั่นผักได้เลย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
+  $('step').textContent = st.cut && !cut ? 'พับเก็บก่อน: เขียงพับขาแล้วสอดเข้าช่องซ่อนในก้อนพับ' : cut && c < 1 ? 'ดึงแถบส้ม เขียงเลื่อนออกจากช่องซ่อน กางขา แล้ววางทับก้อนพับ' : cut ? 'เขียงซ่อนอยู่ในก้อนพับตอนไม่ใช้ ดึงออกมาวางทับก้อนพับ ได้เขียงหนา ไม่ลื่น ไม่เปื้อนดิน หั่นผักได้เลย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving && !cut, flat = done && t === 0 && !storing;
   pin('cutmat', 'เขียง HDPE ดำด้าน มีร่องกันน้ำ + ไม้บรรทัด', [12, 3, 12], cut && c >= 1);
-  pin('packed', 'แผ่นห่อพับซ้อนอยู่ข้างใต้', [-12, 1, 15], cut && c >= 1);
-  pin('hinge2', 'บานพับ TPU ยึดแผ่นรองหั่นกับแผ่นห่อ', [-13, 2.5, 0], cut && c >= 1);
+  pin('packed', 'ก้อนพับ (มีช่องซ่อนเขียง)', [-12, 1, 15], cut && c >= 1);
+  pin('tab', 'แถบดึงเขียงออก', tab.position.toArray(), (cut && c < 0.12) || (done && q >= 1));
   pin('mat', 'เขียง HDPE ดำด้าน 26×28 ซม. มีไม้บรรทัด', [-9, 0.6, 9], flat && st.tau < 0.5);
   pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
   pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
@@ -437,7 +446,7 @@ function frame(dt) {
   pin('seam', 'แถบแม่เหล็กตลอดรอยต่อหลังคา', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
   pin('pack', 'เสียบช่องหลังเป้ได้', [-11, 2, -13], done && q >= 1);
-  if (!userMoved && cut && c < 0.95) { ctl.target.lerp(new THREE.Vector3(0, 6, 4), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(-30, 62, 92), Math.min(1, dt * 2)); }
+  if (!userMoved && cut && c < 0.95) { ctl.target.lerp(new THREE.Vector3(0, 3, 16), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(-50, 72, 105), Math.min(1, dt * 2)); }
   else if (!userMoved && cut) { ctl.target.lerp(new THREE.Vector3(-8, 30, -6), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(80, 95, 130), Math.min(1, dt * 2)); }
   else if (!userMoved) { const wrapped = t > 0.5 || q > 0.3, near = wrapped || st.tau > 0.5, span = q > 0.5 ? 34 : wrapped ? 42 : near ? 50 : 95, cy = q > 0.5 ? 1 : wrapped || near ? 4 : 0;
     ctl.target.lerp(new THREE.Vector3(q > 0.5 ? -11 : 0, cy, q > 0.5 ? -13 : 0), Math.min(1, dt * 3));
