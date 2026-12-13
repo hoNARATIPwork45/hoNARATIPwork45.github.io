@@ -60,6 +60,10 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
       <button id="s3" aria-pressed="false">4 กดล็อก</button>
       <button id="s4" aria-pressed="false">5 พับเก็บ</button>
     </div>
+    <div class="seg" role="group" aria-label="จัดของ">
+      <button id="l0" aria-pressed="true">ปกติ 3 ชิ้น</button>
+      <button id="l1" aria-pressed="false">ใส่สูงสุด 6 ชิ้น</button>
+    </div>
     <button id="play">▶ เล่นทั้งหมด</button>
     <label class="tog"><input id="xray" type="checkbox" autocomplete="off"> มองทะลุ</label>
   </div>
@@ -69,6 +73,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <div class="card"><b>~330 ก.</b><span>แผ่น PP บาง 0.5 มม. + ขอบแม่เหล็ก + แผ่นรองหั่นลูกฟูก</span></div>
     <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูเป็นโต๊ะบนพื้นดิน</span></div>
     <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
+    <div class="card"><b>สูงสุด 6 ชิ้น</b><span>หม้อสนาม Ø14 × 2 + จานแคมป์ Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)</span></div>
     <div class="card"><b>26×28 ซม.</b><span>แผ่นรองหั่นลูกฟูก 3 มม. พับขา 5.5 ซม. เป็นชั้นลอย 15×28</span></div>
     <div class="card"><b>~23×28×2 ซม.</b><span>ตอนพับเก็บ เสียบช่องหลังเป้ได้</span></div>
   </div>
@@ -266,7 +271,18 @@ function lowBowl() { const g = new THREE.Group(), w = mat(0xf4f1ea, 0.35); w.sid
   for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 10), mat([0xe0a23a, 0xd2553a, 0x9bb35a][i % 3])); s.position.set(Math.cos(i * 1.05) * 2.6, 2.6, Math.sin(i * 1.05) * 2.6); g.add(s); }
   scene.add(g); return g; }
 // [object, loose position, final position, level] level 0 floor, 1 on the shelf
-const dishes = [[pot(), [-33, 14], [-7.6, 0], 0], [lunchBox(), [33, -14], [7.5, 0], 0], [lowBowl(), [31, 15], [7.5, 2], 1]];
+function campPlate(col) { const g = new THREE.Group(), w = mat(0xd9dde0, 0.4, 0.1);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 5.6, 1, 36), w); p.position.y = 0.5; p.castShadow = true; g.add(p);
+  const food = new THREE.Mesh(new THREE.SphereGeometry(4.8, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(col)); food.scale.y = 0.4; food.position.y = 1; g.add(food);
+  scene.add(g); return g; }
+// [object, loose position, final position, level, layout] layout 0 normal, 1 maximum
+const dishes = [[pot(), [-33, 14], [-7.6, 0], 0, 0], [lunchBox(), [33, -14], [7.5, 0], 0, 0], [lowBowl(), [31, 15], [7.5, 2], 1, 0],
+  [pot(), [-34, 15], [-7.6, -7.3], 0, 1], [pot(), [-34, -15], [-7.6, 7.3], 0, 1],
+  [campPlate(0xe0b24a), [36, -16], [7.5, -6.9], 0, 1], [campPlate(0x9bb35a), [36, 16], [7.5, 6.9], 0, 1],
+  [campPlate(0xd2553a), [24, -20], [7.5, -6.9], 1, 1], [campPlate(0xf2efe6), [24, 20], [7.5, 6.9], 1, 1]];
+let layout = 0;
+function setLayout(i) { layout = i; for (let j = 0; j < 2; j++) $('l' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
+for (let j = 0; j < 2; j++) $('l' + j).onclick = () => setLayout(j);
 
 // magnet locks: strip along the roof seam + point magnets at the bottom of each gift-wrap end
 const PR = WC.PROFILE, seamX = F + PR[2][0] - (XE - X0), seamY = PR[2][1] + WC.T + 0.12;
@@ -329,7 +345,7 @@ function frame(dt) {
   shelf.position.set(7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
   legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; });
   const shelfTop = shelf.position.y + SHT / 2;
-  dishes.forEach(([g, a, b, lvl]) => { g.visible = !storing; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
+  dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
     g.position.set(a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k); });
   const pulse = 1 + 0.6 * Math.sin(Math.PI * sk); seam.visible = sk > 0.01; seam.scale.set(pulse, 1, Math.max(sk, 0.001));
@@ -338,7 +354,7 @@ function frame(dt) {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
   $('dim').innerHTML = q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · แผ่นรองหั่นอยู่ข้างใน</small>`
     : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
-    : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม</small>`
+    : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม'}</small>`
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
   $('step').textContent = TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving, flat = done && t === 0 && !storing;
@@ -347,7 +363,8 @@ function frame(dt) {
   pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
   pin('hole', 'รูร้อยเชือกแขวนกิ่งไม้', [XE - 1.6, 0.2, ZE - 1.6], flat && st.tau < 0.5);
   pin('floor', 'พื้นแผ่นกันดินกับมด', [-28, 0.2, 16], flat && st.tau < 0.5);
-  pin('pot', 'หม้อสนาม Ø14', [-7.6, 9.2, 0], flat && st.tau >= 0.99);
+  pin('pot', layout ? 'หม้อสนาม Ø14 × 2' : 'หม้อสนาม Ø14', [-7.6, 9.2, layout ? 7.3 : 0], flat && st.tau >= 0.99);
+  pin('plates', 'จาน Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)', [14, 8, -7], flat && st.tau >= 0.99 && layout === 1);
   pin('h', 'สูง ~12 ซม.', [-F, 10.5, -F], done && t >= 1 && !storing);
   pin('bulge', 'พับสองข้อ ผนังป่องออก', [-(F + 2.8), 5.9, 6], done && t >= 1 && sk < 1 && !storing);
   pin('end', 'มุมจีบแบบห่อของขวัญ', [F - 4, 6, F + 2.8], done && t >= 1 && !storing);
@@ -364,7 +381,7 @@ $('step').textContent = TXT[0];
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__wc = { st, go, frame };
+window.__wc = { st, go, frame, setLayout };
 </script>
 </body>
 </html>
