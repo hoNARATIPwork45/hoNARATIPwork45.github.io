@@ -32,6 +32,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 button:disabled{opacity:.4;cursor:not-allowed}
 #play{background:var(--ink);color:var(--bg)}
+#cut[aria-pressed=true]{background:var(--acc);color:#fff}
 .tog{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;min-height:44px;padding:0 6px;cursor:pointer}
 .tog input{width:20px;height:20px;accent-color:var(--acc)}
 #step{margin:6px 2px 0;font:600 17px/1.4 Prompt,sans-serif;min-height:1.4em}
@@ -64,6 +65,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
       <button id="l0" aria-pressed="true">ปกติ 3 ชิ้น</button>
       <button id="l1" aria-pressed="false">ใส่สูงสุด 6 ชิ้น</button>
     </div>
+    <button id="cut" aria-pressed="false">🔪 โหมดหั่น</button>
     <button id="play">▶ เล่นทั้งหมด</button>
     <label class="tog"><input id="xray" type="checkbox" autocomplete="off"> มองทะลุ</label>
   </div>
@@ -281,6 +283,35 @@ const dishes = [[pot(), [-33, 14], [-7.6, 0], 0, 0], [lunchBox(), [33, -14], [7.
   [campPlate(0xe0b24a), [36, -16], [7.5, -6.9], 0, 1], [campPlate(0x9bb35a), [36, 16], [7.5, 6.9], 0, 1],
   [campPlate(0xd2553a), [24, -20], [7.5, -6.9], 1, 1], [campPlate(0xf2efe6), [24, 20], [7.5, 6.9], 1, 1]];
 let layout = 0;
+// a person kneeling at the mat and chopping (cutting mode: the wrap sheet is folded away)
+const skin = mat(0xd9a77c, 0.8), shirt = mat(0x4f6f5c, 0.85), pants = mat(0x3b3f46, 0.9);
+const person = new THREE.Group(); scene.add(person); person.visible = false;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function limb(r, m) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), m); o.castShadow = true; person.add(o); return o; }
+function setLimb(o, a, b) { const d = b.clone().sub(a), len = d.length(); o.position.copy(a).add(b).multiplyScalar(0.5);
+  o.scale.set(1, Math.max(0.01, len), 1); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); }
+const HIP = V(0, 26, -33), SH = V(0, 66, -17), HEAD = V(0, 82, -9);
+const torso = limb(10, shirt); setLimb(torso, HIP, SH);
+const head = new THREE.Mesh(new THREE.SphereGeometry(8.5, 24, 16), skin); head.position.copy(HEAD); head.castShadow = true; person.add(head);
+const hair = new THREE.Mesh(new THREE.SphereGeometry(8.9, 24, 16, 0, Math.PI * 2, 0, 1.3), mat(0x2b2420)); hair.position.copy(HEAD); hair.rotation.x = -0.5; person.add(hair);
+const neck = limb(3.5, skin); setLimb(neck, SH.clone().add(V(0, 2, 1)), HEAD.clone().add(V(0, -6, -1)));
+for (const sx of [-1, 1]) { const hip = V(sx * 7, 24, -33), knee = V(sx * 9, 6, -18), foot = V(sx * 8, 4, -42);
+  setLimb(limb(6, pants), hip, knee); setLimb(limb(5, pants), knee, foot); }
+const arms = [-1, 1].map((sx) => ({ sx, up: limb(4, shirt), lo: limb(3.3, skin), hand: (() => { const h = new THREE.Mesh(new THREE.SphereGeometry(3.2, 14, 10), skin); h.castShadow = true; person.add(h); return h; })() }));
+const knife = new THREE.Group(); person.add(knife);
+const blade = new THREE.Mesh(new THREE.BoxGeometry(0.25, 3.2, 13), mat(0xd6dade, 0.25, 0.3)); blade.position.set(0, -1.2, 8); knife.add(blade);
+const handle = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2, 9), mat(0x5a3d2b)); handle.position.set(0, 0, -2); knife.add(handle);
+const veg = new THREE.Group(); person.add(veg);
+const cuc = new THREE.Mesh(new THREE.CapsuleGeometry(1.8, 12, 6, 14), mat(0x4f8a3c, 0.6)); cuc.rotation.z = Math.PI / 2; cuc.position.set(-4, 2.7, 3); cuc.castShadow = true; veg.add(cuc);
+for (let i = 0; i < 6; i++) { const sl = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.4, 16), mat(0xbfd99a, 0.6)); sl.rotation.z = Math.PI / 2 + (i % 2) * 0.3; sl.position.set(6 + i * 0.9, 1.1, 2 + (i % 3) * 1.2); sl.rotation.x = Math.PI / 2; veg.add(sl); }
+const carrot = new THREE.Mesh(new THREE.ConeGeometry(1.6, 13, 14), mat(0xe07b2a, 0.6)); carrot.rotation.z = Math.PI / 2; carrot.position.set(2, 2.5, -8); carrot.castShadow = true; veg.add(carrot);
+function posePerson(time) {
+  const chop = Math.max(0, Math.sin(time * 7)) * 7;
+  const targets = { '-1': V(-9, 4.5, 3), '1': V(7, 3.5 + chop, -1) };
+  for (const a of arms) { const sh = V(a.sx * 15, 64, -17), hand = targets[a.sx];
+    const mid = sh.clone().add(hand).multiplyScalar(0.5).add(V(a.sx * 9, -6, -6));
+    setLimb(a.up, sh, mid); setLimb(a.lo, mid, hand); a.hand.position.copy(hand); }
+  knife.position.copy(targets['1']); knife.rotation.x = -0.15 - chop * 0.03; }
 function setLayout(i) { layout = i; for (let j = 0; j < 2; j++) $('l' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
 for (let j = 0; j < 2; j++) $('l' + j).onclick = () => setLayout(j);
 
@@ -290,9 +321,11 @@ const seam = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 2 * F), sageMat); s
 const locks = []; for (const sz of [-1, 1]) for (const x of [-7, 7]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.35, 20), sageMat);
   m.rotation.x = Math.PI / 2; m.position.set(x, 1.1, sz * (F + 4 * WC.T + 0.25)); scene.add(m); locks.push(m); }
 
-const st = { tau: 0, tgt: 0, xr: 0 };
+const st = { tau: 0, tgt: 0, xr: 0, cut: false, time: 0 };
 const TXT = ['ปูแผ่นกับพื้นดินเป็นโต๊ะกินข้าว พื้นแผ่นกันดินกับมด แผ่นรองหั่นลูกฟูกวางตรงกลาง ใช้หั่นตอนทำอาหาร', 'พับขอบแผ่นรองหั่นลงเป็นขา ได้ชั้นลอยสูง 5.5 ซม. หม้อสนามข้างหนึ่ง กล่องข้าวใต้ชั้น ชามบนชั้น', 'พับผนังสองข้อ สูงราว 12 ซม. มุมจีบแนบผนังหัวท้าย หลังคาสองฝั่งทับกัน ปลายพับลงแบบห่อของขวัญ', 'กดปิด แม่เหล็กดูดติดเอง ร้อยเชือกที่รูมุมแล้วแขวนกิ่งไม้ได้', 'เก็บ: พับขาแผ่นรองหั่นเข้า พับแผ่นครึ่งตามยาว พับปลายสองข้างเข้า แล้วพับครึ่งอีกที แผ่นรองหั่นสอดไว้ข้างใน'];
-function go(i) { st.tgt = i; for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
+function setCut(on) { st.cut = on; $('cut').setAttribute('aria-pressed', on); if (on) for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', false); userMoved = false; }
+$('cut').onclick = () => { stopPlay(); setCut(!st.cut); if (!st.cut) go(Math.round(st.tgt)); };
+function go(i) { if (st.cut) setCut(false); st.tgt = i; for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
 for (let j = 0; j < 5; j++) $('s' + j).onclick = () => { stopPlay(); go(j); };
 let xray = false; $('xray').checked = false; $('xray').onchange = (e) => { xray = e.target.checked; };
 let playT = null;
@@ -321,7 +354,8 @@ const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 2 * x * 
 function frame(dt) {
   const speed = st.tau > 1 && st.tau < 2 || st.tgt === 2 && st.tau >= 1 && st.tau < 2 ? 1 / 4 : st.tau > 3 || st.tgt > 3 && st.tau >= 3 ? 1 / 6 : 1 / 1.4;
   if (st.tau !== st.tgt) st.tau += Math.sign(st.tgt - st.tau) * Math.min(dt * speed, Math.abs(st.tgt - st.tau));
-  const q = Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0;
+  const cut = st.cut; st.time += dt;
+  const q = cut ? 1 : Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0, PK = cut ? [-42, 0, 24] : [0, 0, 0];
   const t = storing ? 1 - ease(q / 0.3) : Math.min(1, Math.max(0, st.tau - 1)), sk = storing ? 1 - ease(q / 0.12) : ease(st.tau - 2);
   const k1 = ease((q - 0.34) / 0.2), k2 = ease((q - 0.56) / 0.2), k3 = ease((q - 0.78) / 0.22);
   st.xr += ((xray ? 1 : 0) - st.xr) * Math.min(1, dt * 8);
@@ -329,7 +363,7 @@ function frame(dt) {
   const pos = [], uv = [], ed = [];
   if (q >= 0.3) for (let i = 0; i < SX.length - 1; i++) for (let j = 0; j < SZ.length - 1; j++) {
     const c = [[SX[i], SZ[j]], [SX[i + 1], SZ[j]], [SX[i + 1], SZ[j + 1]], [SX[i], SZ[j + 1]]];
-    const m = c.map(([x, z]) => storeMap(x, z, k1, k2, k3));
+    const m = c.map(([x, z]) => { const p = storeMap(x, z, k1, k2, k3); return [p[0] + PK[0], p[1], p[2] + PK[2]]; });
     for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(...m[k]); uv.push((c[k][0] + XE) / (2 * XE), 1 - (c[k][1] + ZE) / (2 * ZE)); }
     for (let e = 0; e < 4; e++) { const a = c[e], b = c[(e + 1) % 4];
       if ((Math.abs(a[0]) === XE && a[0] === b[0]) || (Math.abs(a[1]) === ZE && a[1] === b[1])) { const A = m[e], B = m[(e + 1) % 4]; ed.push(A[0], A[1] + 0.05, A[2], B[0], B[1] + 0.05, B[2]); } } }
@@ -341,9 +375,10 @@ function frame(dt) {
   edges.geometry.setAttribute('position', new THREE.Float32BufferAttribute(ed, 3));
   // shelf: legs swing down from flat (0) to vertical (90°), lifting the top; the shelf slides to the right half
   const up = storing ? 1 - ease((q - 0.12) / 0.16) : ease(st.tau / 0.45), phi = up * Math.PI / 2;
-  shelf.visible = q < 0.3;
-  shelf.position.set(7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
+  shelf.visible = q < 0.3 || cut;
+  shelf.position.set(cut ? 0 : 7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
   legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; });
+  person.visible = cut; if (cut) { person.position.set(0, shelf.position.y + SHT / 2 - 0.26, 0); posePerson(st.time); }
   const shelfTop = shelf.position.y + SHT / 2;
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
@@ -352,12 +387,14 @@ function frame(dt) {
   locks.forEach((m) => { m.visible = sk > 0.01; m.scale.set(Math.max(sk, 0.001) * pulse, 1, Math.max(sk, 0.001) * pulse); });
   const step = st.tau >= 3.99 ? 4 : st.tau >= 2.99 ? 3 : st.tau >= 1.99 ? 2 : st.tau >= 0.99 ? 1 : 0, moving = st.tau !== st.tgt;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
-  $('dim').innerHTML = q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · แผ่นรองหั่นอยู่ข้างใน</small>`
+  $('dim').innerHTML = cut ? 'โหมดหั่น<small>แผ่นห่อพับเก็บ 23×28 ซม. เหลือแค่แผ่นรองหั่น 26×28 ซม.</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · แผ่นรองหั่นอยู่ข้างใน</small>`
     : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
     : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม'}</small>`
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
-  $('step').textContent = TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
-  const done = !moving, flat = done && t === 0 && !storing;
+  $('step').textContent = cut ? 'พับแผ่นห่อเก็บไว้ข้าง ๆ ใช้แค่แผ่นรองหั่นลูกฟูกวางบนพื้นหรือบนก้อนหิน หั่นผักได้เลย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
+  const done = !moving && !cut, flat = done && t === 0 && !storing;
+  pin('cutmat', 'แผ่นรองหั่นลูกฟูก 26×28 ซม.', [12, 1.2, 12], cut);
+  pin('packed', 'แผ่นห่อพับเก็บ 23×28×2 ซม.', [-50, 3, 12], cut);
   pin('mat', 'แผ่นรองหั่นลูกฟูก 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
   pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
   pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
@@ -371,7 +408,8 @@ function frame(dt) {
   pin('seam', 'แถบแม่เหล็กตลอดรอยต่อหลังคา', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
   pin('pack', 'เสียบช่องหลังเป้ได้', [-11, 2, -13], done && q >= 1);
-  if (!userMoved) { const wrapped = t > 0.5 || q > 0.3, near = wrapped || st.tau > 0.5, span = q > 0.5 ? 34 : wrapped ? 42 : near ? 50 : 95, cy = q > 0.5 ? 1 : wrapped || near ? 4 : 0;
+  if (!userMoved && cut) { ctl.target.lerp(new THREE.Vector3(-14, 40, -10), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(115, 118, 185), Math.min(1, dt * 2)); }
+  else if (!userMoved) { const wrapped = t > 0.5 || q > 0.3, near = wrapped || st.tau > 0.5, span = q > 0.5 ? 34 : wrapped ? 42 : near ? 50 : 95, cy = q > 0.5 ? 1 : wrapped || near ? 4 : 0;
     ctl.target.lerp(new THREE.Vector3(q > 0.5 ? -11 : 0, cy, q > 0.5 ? -13 : 0), Math.min(1, dt * 3));
     const dist = 20 + span * 1.3, c = ctl.target; cam.position.lerp(new THREE.Vector3(c.x - 0.42 * dist, 0.62 * dist, c.z + 0.72 * dist), Math.min(1, dt * 2)); }
 }
@@ -381,7 +419,7 @@ $('step').textContent = TXT[0];
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__wc = { st, go, frame, setLayout };
+window.__wc = { st, go, frame, setLayout, setCut };
 </script>
 </body>
 </html>
