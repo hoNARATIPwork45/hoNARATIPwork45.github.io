@@ -76,7 +76,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูเป็นโต๊ะบนพื้นดิน</span></div>
     <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
     <div class="card"><b>สูงสุด 6 ชิ้น</b><span>หม้อสนาม Ø14 × 2 + จานแคมป์ Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)</span></div>
-    <div class="card"><b>26×28 ซม.</b><span>เขียง HDPE เกรดอาหาร ซ่อนในช่องของก้อนพับ ดึงออกมาใช้ พับขา 5.5 ซม. เป็นชั้นลอย 15×28</span></div>
+    <div class="card"><b>26×28 ซม.</b><span>ชั้นลอย PP ลูกฟูก พับขา 5.5 ซม. ได้ชั้น 15×28 ตอนเก็บสอดเข้าช่องในก้อนพับ</span></div>
     <div class="card"><b>~23×28×2 ซม.</b><span>ตอนพับเก็บ เสียบช่องหลังเป้ได้</span></div>
   </div>
 
@@ -84,8 +84,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <h2>ต่างจากรุ่นบ้านอย่างไร</h2>
     <ul>
       <li><b>เบาและบาง:</b> ใช้โมดูลเดียว แผ่นบาง 0.5 มม. ตารางเส้นพับทุก 5 ซม.</li>
-      <li><b>เขียงซ่อนได้:</b> ตอนเก็บ เขียงพับขาเหลือ 15×28 ซม. แล้วสอดเข้าช่องซ่อนในก้อนพับ จะใช้ก็ดึงแถบส้มออกมา ไม่หาย ไม่ต้องพกแยก</li>
-      <li><b>โหมดหั่น:</b> พับแผ่นห่อซ้อนไว้ข้างใต้ เหลือแผ่นรองหั่นด้านบน ได้เขียงหนา ไม่ลื่น ไม่เปื้อนดิน</li>
+      <li><b>เขียงในตัว:</b> แผงหนึ่งของแผ่น (23×28 ซม.) เป็นแผ่นแข็งเกรดอาหาร คั่นด้วยบานพับตามเส้นพับ ตอนห่อมันอยู่ด้านในเป็นพื้นรองหม้อ ตอนพับเก็บทุกส่วนพับลงข้างใต้ มันจึงขึ้นมาอยู่บนสุด วางลงก็หั่นได้เลย</li>
       <li><b>ชั้นลอย:</b> พับขอบแผ่นรองหั่นสองข้างลงเป็นขา ได้ชั้นสูง 5.5 ซม.</li>
       <li><b>สูงราว 12 ซม.:</b> หม้อสนามตั้งได้เต็มความสูงข้างหนึ่ง อีกข้างแบ่ง 2 ชั้น</li>
       <li><b>รูร้อยเชือกที่มุม:</b> ห่อแล้วแขวนกิ่งไม้ได้ ช่วยกันมดและสัตว์อีกชั้น</li>
@@ -237,6 +236,19 @@ function sheetTex(top) {
   for (let x = -45; x < 45; x += STEP) for (let z = -25; z < 25; z += STEP) L(x, z, x + STEP, z + STEP);
   g.strokeStyle = top ? '#7d766b' : '#53695a'; g.lineWidth = 5;
   for (const s of [-1, 1]) { for (const v of [F, F + WC.A1, X0]) { L(s * v, -ZE, s * v, ZE); L(-XE, s * v, XE, s * v); } for (const t of [-1, 1]) L(s * F, t * F, s * X0, t * ZE); }
+  if (top) { // built-in cutting board: rigid food-grade tiles on panel x[-23,0] z[-ZE,0], split only on the wrap fold lines (living hinges)
+    const bx0 = X(-23), bx1 = X(0), bz0 = Z(-ZE), bz1 = Z(0), ins = 0.35 * PX;
+    g.fillStyle = '#f6f3ec'; g.fillRect(bx0 + ins, bz0 + ins, bx1 - bx0 - 2 * ins, bz1 - bz0 - 2 * ins);
+    g.save(); g.beginPath(); g.rect(bx0 + ins, bz0 + ins, bx1 - bx0 - 2 * ins, bz1 - bz0 - 2 * ins); g.clip();
+    for (let i = 0; i < 160; i++) { g.strokeStyle = 'rgba(120,110,95,' + (0.05 + Math.random() * 0.06) + ')'; g.lineWidth = 1;
+      const x = bx0 + Math.random() * (bx1 - bx0), y = bz0 + Math.random() * (bz1 - bz0), l = (1 + Math.random() * 2.5) * PX, an = (Math.random() - 0.5) * 0.6;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(an) * l, y + Math.cos(an) * l); g.stroke(); }
+    g.strokeStyle = '#8fa898'; g.lineWidth = 0.3 * PX;
+    for (const v of [-F, -(F + WC.A1)]) { L(v, -ZE, v, 0); L(-23, v, 0, v); }
+    L(-F, -F, -X0, -ZE); g.restore();
+    g.strokeStyle = '#8fa898'; g.lineWidth = 0.25 * PX; g.strokeRect(bx0 + ins, bz0 + ins, bx1 - bx0 - 2 * ins, bz1 - bz0 - 2 * ins);
+    g.fillStyle = '#8fa898'; g.font = '700 ' + (0.75 * PX) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('เขียงในตัว · HDPE เกรดอาหาร', X(-7.5), Z(-1.6)); }
   // corner cord holes
   g.fillStyle = '#4f7a66'; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { g.beginPath(); g.arc(X(sx * (XE - 1.6)), Z(sz * (ZE - 1.6)), 0.7 * PX, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
@@ -255,18 +267,12 @@ const LEGH = 5.5, TOPW = 15, SHT = 0.3;
 // board face: charcoal knife-safe HDPE, sage living hinges, juice groove, ruler ticks, wordmark (one canvas over the whole 26 x 28 board)
 const BW = LEGH * 2 + TOPW, BPX = 40;
 const boardTex = (() => { const c = document.createElement('canvas'); c.width = BW * BPX; c.height = 28 * BPX; const g = c.getContext('2d'), X = (v) => v * BPX;
-  g.fillStyle = '#f1ede4'; g.fillRect(0, 0, c.width, c.height);                                                       // off-white food-grade HDPE
-  for (let i = 0; i < 260; i++) { g.strokeStyle = 'rgba(120,110,95,' + (0.04 + Math.random() * 0.06) + ')'; g.lineWidth = 1 + Math.random(); // light knife marks
-    const x = X(LEGH + 1 + Math.random() * (TOPW - 2)), y = X(1 + Math.random() * 26), l = X(1 + Math.random() * 3), an = (Math.random() - 0.5) * 0.6;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(an) * l, y + Math.cos(an) * l); g.stroke(); }
+  g.fillStyle = '#cfc9bc'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = 'rgba(120,110,95,.18)'; for (let z = 0; z < c.height; z += 0.5 * BPX) g.fillRect(0, z, c.width, 2); // corrugated PP shelf
   g.fillStyle = '#8fa898'; for (const x of [LEGH, LEGH + TOPW]) g.fillRect(X(x) - X(0.3), 0, X(0.6), c.height);           // living hinges (sage TPU)
   const rr = (x, y, w, h, k) => { g.beginPath(); g.roundRect(X(x), X(y), X(w), X(h), X(k)); };
-  g.lineWidth = X(0.5); g.strokeStyle = '#d9d3c6'; rr(LEGH + 0.9, 0.9, TOPW - 1.8, 26.2, 2); g.stroke();                // juice groove
-  g.lineWidth = X(0.12); g.strokeStyle = 'rgba(255,255,255,.9)'; rr(LEGH + 1.25, 1.25, TOPW - 2.5, 25.5, 1.7); g.stroke();
   g.fillStyle = '#c7cfc6'; for (const x of [LEGH / 2, BW - LEGH / 2]) for (let z = 3; z < 27; z += 2.2) { g.beginPath(); g.arc(X(x), X(z), X(0.45), 0, 7); g.fill(); } // grip dots on legs
   g.save(); g.translate(X(BW - LEGH / 2), X(14)); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = 'rgba(143,168,152,.0)'; g.restore();
-  g.fillStyle = '#8fa898'; g.font = '700 ' + X(0.55) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('FOOD-SAFE HDPE · BPA FREE', X(LEGH + TOPW / 2), X(27.55));
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; })();
 const sideMat = mat(0xe2ddd2, 0.7), gripMat = mat(0x8fa898, 0.95);
 function boardPiece(x0, w) { const t = boardTex.clone(); t.needsUpdate = true; t.repeat.set(w / BW, 1); t.offset.set(x0 / BW, 0);
@@ -367,7 +373,7 @@ function storeMap(x, z, k1, k2, k3) {
   if (z > 0) [z, y] = rotAbout(z, y, 0, 0.18, Math.PI * k1);
   if (Math.abs(x) > 23) { const s = Math.sign(x); [x, y] = rotAbout(x, y, s * 23, 0.42, s * Math.PI * k2); }
   if (x > 0) [x, y] = rotAbout(x, y, 0, 0.95, Math.PI * k3);
-  return [x, y, z];
+  return [x, 0.2 - y, z];   // mirrored: mountain folds, built-in board panel stays on top (lifted back to the ground below)
 }
 const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2) / 2; };
 function frame(dt) {
@@ -380,8 +386,8 @@ function frame(dt) {
   const cut = st.cut && st.tau === 4, c = cut ? st.ck : 0;
   // board hides in a slot inside the folded pack (legs folded over the top, 15 x 28 x 1 cm); cutting mode pulls it out:
   // slide out of the slot (+z), unfold the legs, lay it on the pack
-  const outK = ease((c - 0.1) / 0.3), openK = ease((c - 0.45) / 0.18), backK = ease((c - 0.68) / 0.22);
-  const q = Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0, PK = cut ? [11.5, 0, 13.85] : [0, 0, 0];
+  const slideK = ease(c / 0.5);
+  const q = Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0, PK = [11.5 * slideK, 0, 13.75 * slideK];
   const t = storing ? 1 - ease(q / 0.3) : Math.min(1, Math.max(0, st.tau - 1)), sk = storing ? 1 - ease(q / 0.12) : ease(st.tau - 2);
   const k1 = ease((q - 0.34) / 0.2), k2 = ease((q - 0.56) / 0.2), k3 = ease((q - 0.78) / 0.22);
   st.xr += ((xray ? 1 : 0) - st.xr) * Math.min(1, dt * 8);
@@ -397,6 +403,7 @@ function frame(dt) {
     for (let i = 1; i < pq.length - 1; i++) for (const k of [0, i, i + 1]) { pos.push(pq[k][0], pq[k][1] + 0.1, pq[k][2]); uv.push((p.poly[k][0] + XE) / (2 * XE), 1 - (p.poly[k][1] + ZE) / (2 * ZE)); }
     for (let i = 0; i < pq.length; i++) { const a = p.poly[i], b = p.poly[(i + 1) % pq.length];
       if ((Math.abs(a[0]) === XE && a[0] === b[0]) || (Math.abs(a[1]) === ZE && a[1] === b[1])) { const A = pq[i], B = pq[(i + 1) % pq.length]; ed.push(A[0], A[1] + 0.15, A[2], B[0], B[1] + 0.15, B[2]); } } }
+  if (q >= 0.3) { let mn = 1e9; for (let i = 1; i < pos.length; i += 3) mn = Math.min(mn, pos[i]); const d = 0.1 - mn; for (let i = 1; i < pos.length; i += 3) pos[i] += d; for (let i = 1; i < ed.length; i += 3) ed[i] += d; }
   for (const m of [mTop, mBot]) { m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.geometry.deleteAttribute('normal'); m.geometry.computeVertexNormals(); }
   edges.geometry.setAttribute('position', new THREE.Float32BufferAttribute(ed, 3));
   let x0p = 1e9, x1p = -1e9, z0p = 1e9, z1p = -1e9; for (let i = 0; i < pos.length; i += 3) { x0p = Math.min(x0p, pos[i]); x1p = Math.max(x1p, pos[i]); z0p = Math.min(z0p, pos[i + 2]); z1p = Math.max(z1p, pos[i + 2]); }
@@ -406,15 +413,10 @@ function frame(dt) {
   shelf.visible = q < 0.3 || cut;
   shelf.position.set(cut ? 0 : 7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
   legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; p.position.y = 0; });
-  person.visible = cut && c >= 0.97; tab.visible = cut || (q >= 1 && !moving0);
+  person.visible = cut && c >= 0.97; tab.visible = q >= 1 && !moving0;
   let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
-  const pcx = cut ? 0 : (x0p + x1p) / 2, pcz = cut ? 0 : (z0p + z1p) / 2, pz1 = cut ? 14 : z1p;
-  tab.position.set(pcx, top * 0.5, pz1 + 1.2 - (cut ? 0 : 0) + (cut ? 30 * outK * (1 - backK) : 0));
-  if (cut) { const fold = 1 - openK, yIn = top * 0.5, y1 = top + SHT / 2 + 0.05;
-    shelf.visible = true;
-    shelf.position.set(0, yIn + (y1 - yIn) * backK + Math.sin(Math.PI * backK) * 8, 32 * outK * (1 - backK));
-    legs.forEach(({ p, sx }) => { p.rotation.z = sx * (Math.PI - 0.02) * fold; p.position.y = SHT * fold; });
-    person.position.set(0, 0, 0); posePerson(st.time, y1 + SHT / 2 - 0.26); }
+  tab.position.set((x0p + x1p) / 2, top * 0.5, z1p + 1.2); if (cut) tab.visible = false;
+  if (cut) { shelf.visible = false; person.position.set(0, 0, 0); posePerson(st.time, top - 0.16); }
   const shelfTop = shelf.position.y + SHT / 2;
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
@@ -423,16 +425,17 @@ function frame(dt) {
   locks.forEach((m) => { m.visible = sk > 0.01; m.scale.set(Math.max(sk, 0.001) * pulse, 1, Math.max(sk, 0.001) * pulse); });
   const step = st.tau >= 3.99 ? 4 : st.tau >= 2.99 ? 3 : st.tau >= 1.99 ? 2 : st.tau >= 0.99 ? 1 : 0, moving = st.tau !== st.tgt;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
-  $('dim').innerHTML = cut && c < 1 ? 'ดึงเขียงออก…<small>' + (c < 0.1 ? 'จับแถบส้มที่ขอบก้อนพับ' : c < 0.42 ? 'ดึงเขียงออกจากช่องซ่อน' : c < 0.66 ? 'กางขาเขียงออก เป็นแผ่น 26×28' : 'วางเขียงทับก้อนพับ') + '</small>' : cut ? 'โหมดหั่น<small>เขียงซ่อนในก้อนพับ ดึงออกมาวางทับใช้หั่นได้เลย</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · เขียงซ่อนอยู่ในช่อง</small>`
+  $('dim').innerHTML = cut && c < 1 ? 'พับเสร็จ = เขียง<small>หน้าบนของก้อนพับคือเขียงในตัว</small>' : cut ? 'โหมดหั่น<small>เขียงในตัว 23×28 ซม. บนก้อนพับหนา ~2 ซม.</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · หน้าบนคือเขียงในตัว</small>`
     : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
     : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม'}</small>`
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
-  $('step').textContent = st.cut && !cut ? 'พับเก็บก่อน: เขียงพับขาแล้วสอดเข้าช่องซ่อนในก้อนพับ' : cut && c < 1 ? 'ดึงแถบส้ม เขียงเลื่อนออกจากช่องซ่อน กางขา แล้ววางทับก้อนพับ' : cut ? 'เขียงซ่อนอยู่ในก้อนพับตอนไม่ใช้ ดึงออกมาวางทับก้อนพับ ได้เขียงหนา ไม่ลื่น ไม่เปื้อนดิน หั่นผักได้เลย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
+  $('step').textContent = st.cut && !cut ? 'พับเก็บ: ทุกส่วนพับลงไปข้างใต้ แผงเขียงในตัวอยู่บนสุด' : cut && c < 1 ? 'วางก้อนพับลง หน้าบนคือเขียงทันที' : cut ? 'เขียงอยู่ในตัวแผ่น ตอนห่อมันอยู่ด้านในเป็นพื้นรองหม้อ ตอนพับเก็บมันขึ้นมาอยู่บนสุดพอดี ไม่ต้องพกเขียง ไม่ต้องดึง ไม่มีชิ้นให้หาย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving && !cut, flat = done && t === 0 && !storing;
-  pin('cutmat', 'เขียง HDPE เกรดอาหาร มีร่องกันน้ำ', [12, 3, 12], cut && c >= 1);
-  pin('packed', 'ก้อนพับ (มีช่องซ่อนเขียง)', [-12, 1, 15], cut && c >= 1);
-  pin('tab', 'แถบดึงเขียงออก', tab.position.toArray(), (cut && c < 0.12) || (done && q >= 1));
-  pin('mat', 'เขียง HDPE เกรดอาหาร 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
+  pin('cutmat', 'เขียงในตัว: แผ่นแข็งเกรดอาหาร คั่นด้วยบานพับ', [12, 3, 12], cut && c >= 1);
+  pin('packed', 'ก้อนพับ 6–8 ชั้นเป็นฐานเขียง ไม่โยก', [-11, 1, 14], cut && c >= 1);
+  pin('tab', 'แถบดึงชั้นลอยออก', tab.position.toArray(), done && q >= 1);
+  pin('builtin', 'เขียงในตัว (ตอนห่ออยู่ด้านใน)', [-8, 0.6, -6], flat && st.tau < 0.5);
+  pin('mat', 'ชั้นลอยพับได้ 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
   pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
   pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
   pin('hole', 'รูร้อยเชือกแขวนกิ่งไม้', [XE - 1.6, 0.2, ZE - 1.6], flat && st.tau < 0.5);
