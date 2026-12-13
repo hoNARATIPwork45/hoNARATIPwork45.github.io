@@ -210,7 +210,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     M.gx = (sx, sz) => (p) => { const u = sx * p[0] - F, v = sz * p[2] - F, [d, y] = prof(u);
       return v <= d ? [sx * (F + d), y, sz * (F + v)] : [sx * (F + d - (v - d)), y, sz * (F + prof(u)[0] + 2 * T * w)]; };
     M.gz = (sx, sz) => (p) => { const u = sx * p[0] - F, v = sz * p[2] - F, [d, y] = prof(v);
-      return u <= d ? [sx * (F + u), y, sz * (F + d)] : [sx * (F + d - (u - d)), y, sz * (F + d + T * w)]; };
+      return u <= d ? [sx * (F + u), y, sz * (F + d)] : [sx * (F + d - (u - d)), y, sz * (F + d - 2 * T * w)]; };   // tucked half sits just inside the end wall, hidden
     return M;
   }
   function build(t) {
@@ -270,6 +270,13 @@ const floorTex = (() => { const c = document.createElement('canvas'); c.width = 
 const floor = new THREE.Mesh(new THREE.BoxGeometry(500, 1, 500), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9 })); floor.position.y = -76.5; floor.receiveShadow = true; homeSet.add(floor);
 
 const PX = 12, STEP = 5;
+// magnet spots on the flat sheet (found from the wrapped mapping, so they land exactly where they meet)
+const MAG = (() => { const P = WC.build(1), F0 = WC.F, PRf = WC.PROFILE, sX = F0 + PRf[2][0] - (XE - X0);
+  const find = (pred, zf, xw, x0, x1) => { const p = P.find(pred); let best = x0, bd = 1e9; for (let x = x0; x <= x1; x += 0.05) { const w = p.map([x, zf]); const d = Math.abs(w[0] - xw); if (d < bd) { bd = d; best = x; } } return best; };
+  const steel = find((p) => p.id === 'roof' && p.sx < 0, 0, sX, -XE, -X0);           // where the upper roof edge lands on the lower roof
+  const pts = []; for (const sz of [-1, 1]) for (const xw of [-7, 7]) { const sx = xw > 0 ? 1 : -1;
+    pts.push({ x: find((p) => p.id === 'strip' && p.sx === sx && p.sz === sz, sz * (ZE - 1.2), xw, sx > 0 ? X0 : -XE, sx > 0 ? XE : -X0), z: sz * (ZE - 1.2), wall: [xw, sz * (F0 + 1.3)] }); }
+  return { steel, pts }; })();
 function sheetTex(top) {
   const c = document.createElement('canvas'); c.width = Math.round(2 * XE * PX); c.height = Math.round(2 * ZE * PX); const g = c.getContext('2d');
   const X = (x) => (x + XE) * PX, Z = (z) => (z + ZE) * PX;
@@ -294,6 +301,11 @@ function sheetTex(top) {
     g.strokeStyle = '#8fa898'; g.lineWidth = 0.25 * PX; g.strokeRect(bx0 + ins, bz0 + ins, bx1 - bx0 - 2 * ins, bz1 - bz0 - 2 * ins);
     g.fillStyle = '#8fa898'; g.font = '700 ' + (0.75 * PX) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText('เขียงในตัว · HDPE เกรดอาหาร', X(-7.5), Z(-1.6)); }
+  // magnets: rubber magnet strip under the upper roof edge, steel tape on the lower roof, point magnets at the end-strip edges, steel washers on the end walls
+  if (top) { g.fillStyle = '#3d4a44'; g.fillRect(X(XE - 1.7), Z(-F), 1.3 * PX, 2 * F * PX);
+    for (const m of MAG.pts) { g.beginPath(); g.arc(X(m.x), Z(m.z), 0.9 * PX, 0, 7); g.fill(); } }
+  else { g.fillStyle = '#7c8580'; g.fillRect(X(MAG.steel - 0.9), Z(-F), 1.8 * PX, 2 * F * PX);
+    for (const m of MAG.pts) { g.beginPath(); g.arc(X(m.wall[0]), Z(m.wall[1]), 1.1 * PX, 0, 7); g.fill(); } }
   // corner cord holes
   g.fillStyle = '#4f7a66'; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { g.beginPath(); g.arc(X(sx * (XE - 1.6)), Z(sz * (ZE - 1.6)), 0.7 * PX, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
@@ -482,8 +494,8 @@ function frame(dt) {
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
     g.position.set(a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k); });
-  const pulse = 1 + 0.6 * Math.sin(Math.PI * sk); seam.visible = sk > 0.01; seam.scale.set(pulse, 1, Math.max(sk, 0.001));
-  locks.forEach((m) => { m.visible = sk > 0.01; m.scale.set(Math.max(sk, 0.001) * pulse, 1, Math.max(sk, 0.001) * pulse); });
+  const showMag = st.xr > 0.3 && t >= 1 && !storing; seam.visible = showMag; seam.position.y = seamY - 0.35; seam.scale.set(1, 1, 1);
+  locks.forEach((m) => { m.visible = showMag; m.scale.set(1, 1, 1); });
   const step = st.tau >= 3.99 ? 4 : st.tau >= 2.99 ? 3 : st.tau >= 1.99 ? 2 : st.tau >= 0.99 ? 1 : 0, moving = st.tau !== st.tgt;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
   $('dim').innerHTML = cut && c < 1 ? 'พับเสร็จ = เขียง<small>หน้าบนของก้อนพับคือเขียงในตัว</small>' : cut ? 'โหมดหั่น<small>เขียงในตัว 23×28 ซม. บนก้อนพับหนา ~2 ซม.</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · หน้าบนคือเขียงในตัว</small>`
@@ -513,7 +525,8 @@ function frame(dt) {
   pin('h', 'สูง ~12 ซม.', [-F, 10.5, -F], done && t >= 1 && !storing);
   pin('bulge', 'พับสองข้อ ผนังป่องออก', [-(F + 2.8), 5.9, 6], done && t >= 1 && sk < 1 && !storing);
   pin('end', 'มุมจีบแบบห่อของขวัญ', [F - 4, 6, F + 2.8], done && t >= 1 && !storing);
-  pin('seam', 'แถบแม่เหล็กตลอดรอยต่อหลังคา', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
+  pin('seam', 'แม่เหล็กซ่อนใต้ขอบหลังคา (ติดมากับแผ่น)', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
+  pin('magflat', 'แถบแม่เหล็กติดมากับแผ่นตั้งแต่แรก', [XE - 1, 0.2, -8], flat && st.tau < 0.5);
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
   pin('pack', who ? 'เสียบช่องหลังเป้ได้' : 'เสียบลิ้นชัก / แขวนผนัง', [-11, 2, -13], done && q >= 1);
   if (!userMoved && st.corner) { ctl.target.lerp(new THREE.Vector3(-4, 5, 16), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(-36, 30, 66), Math.min(1, dt * 2)); }
