@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrap Cover Trail ฝาชีห่อรุ่นเดินป่า โมเดล 3D</title>
+<meta name="claude:search" content="Interactive 3D model of Wrap Cover Trail, the hiking version of a fold-up food cover: a thin 92 x 55 cm plastic sheet of about 330 g that lies on the forest floor as a ground table, turns its corrugated cutting mat into a folding shelf for two levels, wraps a camping pot and food into a 36 cm bundle 12 cm tall with magnet locks, can hang from a branch by its corner cord holes, and folds to 23 x 28 x 2 cm for a backpack. Step buttons, play-through, see-through view, labels and live sizes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Prompt:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14130f);--ink:light-dark(#1d1c19,#f2efe7);--mute:light-dark(#615c54,#b3ac9f);--stage:light-dark(#ece8e0,#24221d);--acc:light-dark(#4f7a66,#8fc2a8);--chip:light-dark(#ffffff,#1d1b17);--seg:light-dark(#efebe3,#2b2822)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif}
+h1,h2{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:600;line-height:1.15;margin:0}
+h1{font-size:clamp(26px,4vw,42px)}
+h2{font-size:clamp(20px,2.4vw,26px);margin-bottom:10px}
+.in{max-width:1200px;margin:0 auto;padding:0 20px}
+header{padding:26px 0 14px}
+header p{margin:8px 0 0;max-width:64ch;color:var(--mute)}
+#stage{position:relative;height:min(62vh,600px);min-height:380px;background:var(--stage);border-radius:18px;overflow:hidden;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block;width:100%;height:100%}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mute)}
+#dim{position:absolute;left:14px;top:12px;background:var(--chip);border-radius:10px;padding:6px 12px;font:600 15px/1.4 Prompt,sans-serif;box-shadow:0 1px 6px #0002}
+#dim small{display:block;font:400 13px "IBM Plex Sans Thai",sans-serif;color:var(--mute)}
+.lab{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;font-weight:600;white-space:nowrap;color:#1d1c19;background:#fffdf8;border-radius:6px;padding:3px 8px;box-shadow:0 1px 4px #0003;transform:translate(10px,-50%);transition:opacity .25s}
+.lab::before{content:"";position:absolute;left:-12px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#c9553f;box-shadow:0 0 0 2px #fff}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--chip);border-radius:14px;padding:10px;margin:14px 0 6px;box-shadow:0 2px 10px #0001}
+.seg{display:flex;gap:4px;background:var(--seg);border-radius:10px;padding:4px}
+button{font:600 15px/1 "IBM Plex Sans Thai",sans-serif;color:var(--ink);background:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+#play{background:var(--ink);color:var(--bg)}
+.tog{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;min-height:44px;padding:0 6px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+#step{margin:6px 2px 0;font:600 17px/1.4 Prompt,sans-serif;min-height:1.4em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:26px 0}
+.card{background:var(--chip);border-radius:14px;padding:16px 18px;box-shadow:0 1px 6px #0001}
+.card b{display:block;font:600 26px/1.2 Prompt,sans-serif}
+.card span{color:var(--mute);font-size:14px}
+section{margin:30px 0}
+ul{margin:0;padding-left:20px}
+li{margin:4px 0}
+footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
+</style>
+</head>
+<body>
+<header class="in">
+  <h1>Wrap Cover Trail ฝาชีห่อรุ่นเดินป่า 2 ชั้น</h1>
+  <p>แผ่นบาง 92×55 ซม. หนัก ~330 ก. ปูกับพื้นเป็นโต๊ะกินข้าว แผ่นรองหั่นลูกฟูกพับขาเป็นชั้นลอย ห่อหม้อสนามกับของกินได้ 2 ชั้น ล็อกด้วยแม่เหล็ก พับเก็บเหลือ 23×28 ซม. ลากเพื่อหมุนดู เลื่อนล้อเมาส์เพื่อซูม</p>
+</header>
+<main class="in">
+  <div id="stage"><div id="load">กำลังโหลดโมเดล…</div><div id="dim"></div></div>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="ขั้นตอน">
+      <button id="s0" aria-pressed="true">1 ปูกับพื้น</button>
+      <button id="s1" aria-pressed="false">2 ตั้งชั้น</button>
+      <button id="s2" aria-pressed="false">3 ห่อ</button>
+      <button id="s3" aria-pressed="false">4 กดล็อก</button>
+      <button id="s4" aria-pressed="false">5 พับเก็บ</button>
+    </div>
+    <button id="play">▶ เล่นทั้งหมด</button>
+    <label class="tog"><input id="xray" type="checkbox" autocomplete="off"> มองทะลุ</label>
+  </div>
+  <p id="step" aria-live="polite"></p>
+
+  <div class="grid">
+    <div class="card"><b>~330 ก.</b><span>แผ่น PP บาง 0.5 มม. + ขอบแม่เหล็ก + แผ่นรองหั่นลูกฟูก</span></div>
+    <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูเป็นโต๊ะบนพื้นดิน</span></div>
+    <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
+    <div class="card"><b>26×28 ซม.</b><span>แผ่นรองหั่นลูกฟูก 3 มม. พับขา 5.5 ซม. เป็นชั้นลอย 15×28</span></div>
+    <div class="card"><b>~23×28×2 ซม.</b><span>ตอนพับเก็บ เสียบช่องหลังเป้ได้</span></div>
+  </div>
+
+  <section>
+    <h2>ต่างจากรุ่นบ้านอย่างไร</h2>
+    <ul>
+      <li><b>เบาและบาง:</b> ใช้โมดูลเดียว แผ่นบาง 0.5 มม. ตารางเส้นพับทุก 5 ซม.</li>
+      <li><b>ชั้นลอยจากแผ่นรองหั่น:</b> แผ่นลูกฟูก PP 3 มม. (~35 ก.) ใช้หั่นตอนทำอาหาร แล้วพับขอบสองข้างลงเป็นขา ได้ชั้นสูง 5.5 ซม. ไม่ต้องพกชิ้นเพิ่ม</li>
+      <li><b>สูงราว 12 ซม.:</b> หม้อสนามตั้งได้เต็มความสูงข้างหนึ่ง อีกข้างแบ่ง 2 ชั้น</li>
+      <li><b>รูร้อยเชือกที่มุม:</b> ห่อแล้วแขวนกิ่งไม้ได้ ช่วยกันมดและสัตว์อีกชั้น</li>
+      <li><b>หลักการเดียวกับรุ่นบ้าน:</b> พื้นปิด ผนังพับสองข้อ มุมจีบ ล็อกด้วยแม่เหล็ก</li>
+    </ul>
+  </section>
+</main>
+<footer class="in">ขนาดในโมเดลเป็นเซนติเมตรจริง น้ำหนักเป็นค่าคำนวณ (PP 0.5 มม. ≈ 230 ก. + แม่เหล็กและขอบ ~60 ก. + แผ่นลูกฟูก ~35 ก.) ยังไม่ได้ชั่งจริง แผ่นบางอาจตั้งทรงไม่สวยเท่าในโมเดล ความหนาแผ่นขยายให้เห็นง่าย</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// "Wrap Cover": one rectangular sheet (160 × 88 cm) wrapped around a 2×2 group of plates like a gift.
+// Flat coordinates (x, z) on the table, y = up, top face = food side. Floor 57 × 57 in the middle.
+// Every wall (long and short sides) has two creases: the lower band leans out, the upper band leans back in,
+// so the wrapped block bulges at mid height instead of being a flat box. The long sides continue into roof
+// flaps that overlap on top; corners become pleats laid flat on the short walls; the roof flaps' end strips
+// fold down over the short walls (gift-wrap ends).
+(function (G) {
+ function make(cfg = {}) {
+  const D = Math.PI / 180, T = cfg.T || 0.14;
+  const F = cfg.F || 28.5, A1 = cfg.A1 || 8, A2 = cfg.A2 || 7.5, HH = A1 + A2, X0 = F + HH, XE = cfg.XE || 80, ZE = F + HH;   // default sheet 160 × 88
+  const PH1 = 65 * D, PH2 = (180 - Math.atan2(6.78, 3.2) / D) * D;                    // band angles from horizontal-out
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const rot = (o, k, t) => (p) => { const v = sub(p, o), c = Math.cos(t), s = Math.sin(t); return add(o, add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c)))); };
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ease = (x) => { x = clamp(x); return x < 0.5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2) / 2; };
+  const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const R = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+
+  const P = [];
+  P.push({ id: 'floor', poly: R(-F, F, -F, F) });
+  for (const sz of [1, -1]) P.push({ id: 'wallZ', sz, poly: sz > 0 ? R(-F, F, F, ZE) : R(-F, F, -ZE, -F) });
+  for (const sx of [1, -1]) {
+    P.push({ id: 'wallX', sx, poly: sx > 0 ? R(F, X0, -F, F) : R(-X0, -F, -F, F) });
+    P.push({ id: 'roof', sx, poly: sx > 0 ? R(X0, XE, -F, F) : R(-XE, -X0, -F, F) });
+    for (const sz of [1, -1]) {
+      P.push({ id: 'strip', sx, sz, poly: R(sx > 0 ? X0 : -XE, sx > 0 ? XE : -X0, sz > 0 ? F : -ZE, sz > 0 ? ZE : -F) });
+      const c = [sx * F, sz * F], ax = [sx * X0, sz * F], az = [sx * F, sz * ZE], far = [sx * X0, sz * ZE];
+      P.push({ id: 'gz', sx, sz, poly: [c, az, far] });
+      P.push({ id: 'gx', sx, sz, poly: [c, ax, far] });
+    }
+  }
+  // subdivide the wall bands at the middle crease so each piece stays planar
+  const split = [];
+  for (const p of P) {
+    if (p.id === 'wallX') { const s = p.sx, a = s * F, m = s * (F + A1), b = s * X0; split.push({ ...p, poly: R(Math.min(a, m), Math.max(a, m), -F, F) }, { ...p, poly: R(Math.min(m, b), Math.max(m, b), -F, F) }); }
+    else if (p.id === 'wallZ') { const s = p.sz, a = s * F, m = s * (F + A1), b = s * ZE; split.push({ ...p, poly: R(-F, F, Math.min(a, m), Math.max(a, m)) }, { ...p, poly: R(-F, F, Math.min(m, b), Math.max(m, b)) }); }
+    else if (p.id === 'gz' || p.id === 'gx') {   // finer fan so the pleat bends smoothly
+      const [c, e1, e2] = p.poly, N = 6;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) {
+        const pt = (a, b) => [c[0] + (e1[0] - c[0]) * a / N + (e2[0] - c[0]) * b / N, c[1] + (e1[1] - c[1]) * a / N + (e2[1] - c[1]) * b / N];
+        split.push({ ...p, poly: [pt(i, j), pt(i + 1, j), pt(i, j + 1)] });
+        if (j < N - i - 1) split.push({ ...p, poly: [pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)] });
+      }
+    } else split.push(p);
+  }
+  for (const p of split) { const [a, b, c] = p.poly; const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (cr > 0) p.poly = p.poly.slice().reverse(); }
+
+  function stages(t) {
+    return { w: ease(t / 0.34), rW: ease((t - 0.36) / 0.18), rE: ease((t - 0.52) / 0.18), sW: ease((t - 0.72) / 0.12), sE: ease((t - 0.86) / 0.12) };
+  }
+  // cross-section chain: flat distance u beyond the floor edge → [outward offset, height]
+  function chain(u, w, r3) {
+    const a1 = PH1 * w, a2 = PH2 * w, a3 = a2 + (Math.PI - a2) * r3;
+    let o = 0, y = 0;
+    const seg = (len, a) => { o += len * Math.cos(a); y += len * Math.sin(a); };
+    seg(Math.min(u, A1), a1); if (u > A1) seg(Math.min(u, HH) - A1, a2); if (u > HH) seg(u - HH, a3);
+    return [o, y];
+  }
+  function maps(t) {
+    const s = stages(t), w = s.w;
+    const prof = (u) => chain(u, w, 0);                       // wall profile (no roof)
+    const M = {};
+    M.floor = (p) => p;
+    M.wallX = (sx) => (p) => { const [o, y] = prof(sx * p[0] - F); return [sx * (F + o), y, p[2]]; };
+    M.wallZ = (sz) => (p) => { const [o, y] = prof(sz * p[2] - F); return [p[0], y, sz * (F + o)]; };
+    M.roof = (sx) => { const r3 = sx > 0 ? s.rE : s.rW, lift = sx > 0 ? T * s.rE : 0;
+      return (p) => { const [o, y] = chain(sx * p[0] - F, w, r3); return [sx * (F + o), y + lift, p[2]]; }; };
+    // end strips: roof extension that folds down following the short wall's bulge
+    M.strip = (sx, sz) => { const roof = M.roof(sx), k = sx > 0 ? s.sE : s.sW, out = (sx > 0 ? 4 : 3) * T;
+      return (p) => { const q = roof([p[0], 0, sz * F]), v = sz * p[2] - F;
+        const flat = [q[0], q[1], sz * (F + v)];
+        const [o, y] = prof(Math.max(0, HH - v));
+        const down = [q[0], y + (sx > 0 ? T : 0) * (1 - v / HH), sz * (F + o + out)];
+        return k <= 0 ? flat : lerp3(flat, down, k); }; };
+    // corner pleats: each triangle first continues its own wall to the bulge corner, the excess folds flat onto the short wall
+    M.gx = (sx, sz) => (p) => { const u = sx * p[0] - F, v = sz * p[2] - F, [d, y] = prof(u);
+      return v <= d ? [sx * (F + d), y, sz * (F + v)] : [sx * (F + d - (v - d)), y, sz * (F + prof(u)[0] + T * w)]; };
+    M.gz = (sx, sz) => (p) => { const u = sx * p[0] - F, v = sz * p[2] - F, [d, y] = prof(v);
+      return u <= d ? [sx * (F + u), y, sz * (F + d)] : [sx * (F + d - (u - d)), y, sz * (F + d + 2 * T * w)]; };
+    return M;
+  }
+  function build(t) {
+    const M = maps(t);
+    return split.map((p) => {
+      const m = p.id === 'floor' ? M.floor : p.id === 'wallZ' ? M.wallZ(p.sz) : p.id === 'wallX' ? M.wallX(p.sx) : p.id === 'roof' ? M.roof(p.sx) : M[p.id](p.sx, p.sz);
+      const map2 = (q) => m([q[0], 0, q[1]]);
+      return { id: p.id, sx: p.sx, sz: p.sz, poly: p.poly, map: map2, pts: p.poly.map(map2) };
+    });
+  }
+  const PROFILE = [0, A1, HH].map((u) => chain(u, 1, 0));   // wrapped wall profile points [out, y]
+  const ZONES = [];   // cutting board is now a separate rigid board (doubles as a shelf)
+  return { F, HH, A1, X0, XE, ZE, T, ZONES, PROFILE, build, panels: split };
+ }
+  G.WrapCover = Object.assign(make(), { make });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const WC = window.WrapCover.make({ F: 15, A1: 6.5, A2: 6.2, XE: 46, T: 0.08 }), stage = $('stage'), { F, X0, XE, ZE } = WC;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement); $('load').remove();
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(34, 1, 2, 1500);
+cam.position.set(-40, 90, 100);
+const ctl = new THREE.OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true; ctl.maxPolarAngle = 1.45; ctl.minDistance = 20; ctl.maxDistance = 300;
+let userMoved = false; ctl.addEventListener('start', () => { userMoved = true; });
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8a6a, 0.62));
+const sun = new THREE.DirectionalLight(0xfff4e0, 0.6); sun.position.set(-50, 110, 60); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 70, bottom: -70, near: 10, far: 300 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.3;
+scene.add(sun);
+// forest floor: packed soil with leaf litter
+const soil = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#7a6a4f'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${60 + Math.random() * 60},${50 + Math.random() * 50},${30 + Math.random() * 30},${0.25 + Math.random() * 0.3})`; g.fillRect(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 4, 2 + Math.random() * 4); }
+  for (let i = 0; i < 90; i++) { g.save(); g.translate(Math.random() * 512, Math.random() * 512); g.rotate(Math.random() * 6.3);
+    g.fillStyle = ['#8a7a3a', '#6f7d3c', '#a0773b', '#5e6b34'][i % 4]; g.beginPath(); g.ellipse(0, 0, 9 + Math.random() * 6, 4 + Math.random() * 2, 0, 0, 7); g.fill(); g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t; })();
+const ground = new THREE.Mesh(new THREE.BoxGeometry(200, 2, 140), new THREE.MeshStandardMaterial({ map: soil, roughness: 1 }));
+ground.position.set(0, -1.02, 0); ground.receiveShadow = true; scene.add(ground);
+
+const PX = 12, STEP = 5;
+function sheetTex(top) {
+  const c = document.createElement('canvas'); c.width = Math.round(2 * XE * PX); c.height = Math.round(2 * ZE * PX); const g = c.getContext('2d');
+  const X = (x) => (x + XE) * PX, Z = (z) => (z + ZE) * PX;
+  g.fillStyle = top ? '#ddd7cb' : '#a3b2a2'; g.fillRect(0, 0, c.width, c.height);
+  const L = (x1, z1, x2, z2) => { g.beginPath(); g.moveTo(X(x1), Z(z1)); g.lineTo(X(x2), Z(z2)); g.stroke(); };
+  g.strokeStyle = top ? 'rgba(120,112,100,.45)' : 'rgba(70,90,76,.45)'; g.lineWidth = 2;
+  for (let x = -45; x <= 45; x += STEP) L(x, -ZE, x, ZE);
+  for (let z = -25; z <= 25; z += STEP) L(-XE, z, XE, z);
+  for (let x = -45; x < 45; x += STEP) for (let z = -25; z < 25; z += STEP) L(x, z, x + STEP, z + STEP);
+  g.strokeStyle = top ? '#7d766b' : '#53695a'; g.lineWidth = 5;
+  for (const s of [-1, 1]) { for (const v of [F, F + WC.A1, X0]) { L(s * v, -ZE, s * v, ZE); L(-XE, s * v, XE, s * v); } for (const t of [-1, 1]) L(s * F, t * F, s * X0, t * ZE); }
+  // corner cord holes
+  g.fillStyle = '#4f7a66'; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { g.beginPath(); g.arc(X(sx * (XE - 1.6)), Z(sz * (ZE - 1.6)), 0.7 * PX, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+}
+const topMat = new THREE.MeshStandardMaterial({ map: sheetTex(true), roughness: 0.7, side: THREE.FrontSide, transparent: true });
+const botMat = new THREE.MeshStandardMaterial({ map: sheetTex(false), roughness: 0.9, side: THREE.BackSide, transparent: true });
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x6f8a78, transparent: true });
+const sageMat = new THREE.MeshStandardMaterial({ color: 0x7f9c88, roughness: 0.5 });
+const mk = (m) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; scene.add(o); return o; };
+const mTop = mk(topMat), mBot = mk(botMat);
+const edges = new THREE.LineSegments(new THREE.BufferGeometry(), edgeMat); edges.frustumCulled = false; scene.add(edges);
+
+// corrugated cutting mat that folds into a shelf, camping pot, a lunch box under the shelf, a bowl on top
+const mat = (c, r = 0.9, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+const LEGH = 5.5, TOPW = 15, SHT = 0.3;
+const flute = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#e9e2cf'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(150,140,115,.35)'; for (let y = 0; y < 64; y += 8) g.fillRect(0, y, 64, 2);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 4); return t; })();
+const shelfMat = new THREE.MeshStandardMaterial({ map: flute, roughness: 0.6 });
+const shelf = new THREE.Group(); scene.add(shelf);
+const shelfBoard = new THREE.Mesh(new THREE.BoxGeometry(TOPW, SHT, 28), shelfMat); shelfBoard.castShadow = shelfBoard.receiveShadow = true; shelf.add(shelfBoard);
+const legs = [-1, 1].map((sx) => { const p = new THREE.Group(); p.position.set(sx * TOPW / 2, 0, 0);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(LEGH, SHT, 28), shelfMat); m.position.x = sx * LEGH / 2; m.castShadow = m.receiveShadow = true; p.add(m); shelf.add(p); return { p, sx }; });
+function pot() { const g = new THREE.Group(), metal = mat(0xb4b8bc, 0.4, 0.15);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(7, 6.7, 8, 40), metal); body.position.y = 4; body.castShadow = true; g.add(body);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.2, 0.4, 40), metal); lid.position.y = 8.2; g.add(lid);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.6, 16), mat(0x2d2d2d)); knob.position.y = 8.7; g.add(knob);
+  scene.add(g); return g; }
+function lunchBox() { const g = new THREE.Group();
+  const b = new THREE.Mesh(new THREE.BoxGeometry(12, 4.2, 18), mat(0x6f8f7a, 0.6)); b.position.y = 2.1; b.castShadow = true; g.add(b);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.5, 18.4), mat(0x58725f, 0.6)); lid.position.y = 4.35; g.add(lid);
+  scene.add(g); return g; }
+function lowBowl() { const g = new THREE.Group(), w = mat(0xf4f1ea, 0.35); w.side = THREE.DoubleSide;
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(6, 4, 3, 36, 1, true), w); b.position.y = 1.5; b.castShadow = true; g.add(b);
+  const base = new THREE.Mesh(new THREE.CircleGeometry(4, 24), w); base.rotation.x = -Math.PI / 2; base.position.y = 0.02; g.add(base);
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 10), mat([0xe0a23a, 0xd2553a, 0x9bb35a][i % 3])); s.position.set(Math.cos(i * 1.05) * 2.6, 2.6, Math.sin(i * 1.05) * 2.6); g.add(s); }
+  scene.add(g); return g; }
+// [object, loose position, final position, level] level 0 floor, 1 on the shelf
+const dishes = [[pot(), [-33, 14], [-7.6, 0], 0], [lunchBox(), [33, -14], [7.5, 0], 0], [lowBowl(), [31, 15], [7.5, 2], 1]];
+
+// magnet locks: strip along the roof seam + point magnets at the bottom of each gift-wrap end
+const PR = WC.PROFILE, seamX = F + PR[2][0] - (XE - X0), seamY = PR[2][1] + WC.T + 0.12;
+const seam = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 2 * F), sageMat); seam.position.set(seamX, seamY, 0); scene.add(seam);
+const locks = []; for (const sz of [-1, 1]) for (const x of [-7, 7]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.35, 20), sageMat);
+  m.rotation.x = Math.PI / 2; m.position.set(x, 1.1, sz * (F + 4 * WC.T + 0.25)); scene.add(m); locks.push(m); }
+
+const st = { tau: 0, tgt: 0, xr: 0 };
+const TXT = ['ปูแผ่นกับพื้นดินเป็นโต๊ะกินข้าว พื้นแผ่นกันดินกับมด แผ่นรองหั่นลูกฟูกวางตรงกลาง ใช้หั่นตอนทำอาหาร', 'พับขอบแผ่นรองหั่นลงเป็นขา ได้ชั้นลอยสูง 5.5 ซม. หม้อสนามข้างหนึ่ง กล่องข้าวใต้ชั้น ชามบนชั้น', 'พับผนังสองข้อ สูงราว 12 ซม. มุมจีบแนบผนังหัวท้าย หลังคาสองฝั่งทับกัน ปลายพับลงแบบห่อของขวัญ', 'กดปิด แม่เหล็กดูดติดเอง ร้อยเชือกที่รูมุมแล้วแขวนกิ่งไม้ได้', 'เก็บ: พับขาแผ่นรองหั่นเข้า พับแผ่นครึ่งตามยาว พับปลายสองข้างเข้า แล้วพับครึ่งอีกที แผ่นรองหั่นสอดไว้ข้างใน'];
+function go(i) { st.tgt = i; for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
+for (let j = 0; j < 5; j++) $('s' + j).onclick = () => { stopPlay(); go(j); };
+let xray = false; $('xray').checked = false; $('xray').onchange = (e) => { xray = e.target.checked; };
+let playT = null;
+function stopPlay() { if (playT) { playT.forEach(clearTimeout); playT = null; $('play').textContent = '▶ เล่นทั้งหมด'; } }
+$('play').onclick = () => { if (playT) return stopPlay(); $('play').textContent = '■ หยุด'; go(0); st.tau = 0;
+  playT = [[1500, 1], [4000, 2], [9500, 3], [12000, 4]].map(([t, i]) => setTimeout(() => go(i), t)); playT.push(setTimeout(stopPlay, 19000)); };
+
+const labs = {}, v3 = new THREE.Vector3();
+function pin(id, txt, p, show) { if (!labs[id]) { const e = document.createElement('div'); e.className = 'lab'; stage.append(e); labs[id] = e; }
+  const e = labs[id]; e.textContent = txt; if (!show) { e.style.opacity = 0; return; }
+  v3.set(p[0], p[1], p[2]).project(cam); const w = stage.clientWidth, h = stage.clientHeight;
+  const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h; e.style.opacity = v3.z < 1 && x > 0 && x < w - 40 && y > 10 && y < h - 10 ? 1 : 0; e.style.left = x + 'px'; e.style.top = y + 'px'; }
+
+// storage: fold the width in half (z = 0), fold the ends in (x = ±23), then fold in half again (x = 0) → 23 × 28
+const SX = [-XE, -23, 0, 23, XE, ...Array.from({ length: 19 }, (_, i) => -45 + 5 * i)].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+const SZ = [-ZE, 0, ZE, ...Array.from({ length: 11 }, (_, i) => -25 + 5 * i)].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => a - b);
+const rotAbout = (u, y, u0, h, th) => { const du = u - u0, dy = y - h; return [u0 + du * Math.cos(th) - dy * Math.sin(th), h + du * Math.sin(th) + dy * Math.cos(th)]; };
+function storeMap(x, z, k1, k2, k3) {
+  let y = 0.1;
+  if (z > 0) [z, y] = rotAbout(z, y, 0, 0.18, Math.PI * k1);
+  if (Math.abs(x) > 23) { const s = Math.sign(x); [x, y] = rotAbout(x, y, s * 23, 0.42, s * Math.PI * k2); }
+  if (x > 0) [x, y] = rotAbout(x, y, 0, 0.95, Math.PI * k3);
+  return [x, y, z];
+}
+const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2) / 2; };
+function frame(dt) {
+  const speed = st.tau > 1 && st.tau < 2 || st.tgt === 2 && st.tau >= 1 && st.tau < 2 ? 1 / 4 : st.tau > 3 || st.tgt > 3 && st.tau >= 3 ? 1 / 6 : 1 / 1.4;
+  if (st.tau !== st.tgt) st.tau += Math.sign(st.tgt - st.tau) * Math.min(dt * speed, Math.abs(st.tgt - st.tau));
+  const q = Math.min(1, Math.max(0, st.tau - 3)), storing = q > 0;
+  const t = storing ? 1 - ease(q / 0.3) : Math.min(1, Math.max(0, st.tau - 1)), sk = storing ? 1 - ease(q / 0.12) : ease(st.tau - 2);
+  const k1 = ease((q - 0.34) / 0.2), k2 = ease((q - 0.56) / 0.2), k3 = ease((q - 0.78) / 0.22);
+  st.xr += ((xray ? 1 : 0) - st.xr) * Math.min(1, dt * 8);
+  const op = 1 - 0.7 * st.xr; for (const m of [topMat, botMat]) { m.opacity = op; m.depthWrite = op > 0.95; }
+  const pos = [], uv = [], ed = [];
+  if (q >= 0.3) for (let i = 0; i < SX.length - 1; i++) for (let j = 0; j < SZ.length - 1; j++) {
+    const c = [[SX[i], SZ[j]], [SX[i + 1], SZ[j]], [SX[i + 1], SZ[j + 1]], [SX[i], SZ[j + 1]]];
+    const m = c.map(([x, z]) => storeMap(x, z, k1, k2, k3));
+    for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(...m[k]); uv.push((c[k][0] + XE) / (2 * XE), 1 - (c[k][1] + ZE) / (2 * ZE)); }
+    for (let e = 0; e < 4; e++) { const a = c[e], b = c[(e + 1) % 4];
+      if ((Math.abs(a[0]) === XE && a[0] === b[0]) || (Math.abs(a[1]) === ZE && a[1] === b[1])) { const A = m[e], B = m[(e + 1) % 4]; ed.push(A[0], A[1] + 0.05, A[2], B[0], B[1] + 0.05, B[2]); } } }
+  else for (const p of WC.build(t)) { const pq = p.pts;
+    for (let i = 1; i < pq.length - 1; i++) for (const k of [0, i, i + 1]) { pos.push(pq[k][0], pq[k][1] + 0.1, pq[k][2]); uv.push((p.poly[k][0] + XE) / (2 * XE), 1 - (p.poly[k][1] + ZE) / (2 * ZE)); }
+    for (let i = 0; i < pq.length; i++) { const a = p.poly[i], b = p.poly[(i + 1) % pq.length];
+      if ((Math.abs(a[0]) === XE && a[0] === b[0]) || (Math.abs(a[1]) === ZE && a[1] === b[1])) { const A = pq[i], B = pq[(i + 1) % pq.length]; ed.push(A[0], A[1] + 0.15, A[2], B[0], B[1] + 0.15, B[2]); } } }
+  for (const m of [mTop, mBot]) { m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); m.geometry.deleteAttribute('normal'); m.geometry.computeVertexNormals(); }
+  edges.geometry.setAttribute('position', new THREE.Float32BufferAttribute(ed, 3));
+  // shelf: legs swing down from flat (0) to vertical (90°), lifting the top; the shelf slides to the right half
+  const up = storing ? 1 - ease((q - 0.12) / 0.16) : ease(st.tau / 0.45), phi = up * Math.PI / 2;
+  shelf.visible = q < 0.3;
+  shelf.position.set(7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
+  legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; });
+  const shelfTop = shelf.position.y + SHT / 2;
+  dishes.forEach(([g, a, b, lvl]) => { g.visible = !storing; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
+    const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
+    g.position.set(a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k); });
+  const pulse = 1 + 0.6 * Math.sin(Math.PI * sk); seam.visible = sk > 0.01; seam.scale.set(pulse, 1, Math.max(sk, 0.001));
+  locks.forEach((m) => { m.visible = sk > 0.01; m.scale.set(Math.max(sk, 0.001) * pulse, 1, Math.max(sk, 0.001) * pulse); });
+  const step = st.tau >= 3.99 ? 4 : st.tau >= 2.99 ? 3 : st.tau >= 1.99 ? 2 : st.tau >= 0.99 ? 1 : 0, moving = st.tau !== st.tgt;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
+  $('dim').innerHTML = q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · แผ่นรองหั่นอยู่ข้างใน</small>`
+    : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
+    : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม</small>`
+    : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
+  $('step').textContent = TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
+  const done = !moving, flat = done && t === 0 && !storing;
+  pin('mat', 'แผ่นรองหั่นลูกฟูก 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
+  pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
+  pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
+  pin('hole', 'รูร้อยเชือกแขวนกิ่งไม้', [XE - 1.6, 0.2, ZE - 1.6], flat && st.tau < 0.5);
+  pin('floor', 'พื้นแผ่นกันดินกับมด', [-28, 0.2, 16], flat && st.tau < 0.5);
+  pin('pot', 'หม้อสนาม Ø14', [-7.6, 9.2, 0], flat && st.tau >= 0.99);
+  pin('h', 'สูง ~12 ซม.', [-F, 10.5, -F], done && t >= 1 && !storing);
+  pin('bulge', 'พับสองข้อ ผนังป่องออก', [-(F + 2.8), 5.9, 6], done && t >= 1 && sk < 1 && !storing);
+  pin('end', 'มุมจีบแบบห่อของขวัญ', [F - 4, 6, F + 2.8], done && t >= 1 && !storing);
+  pin('seam', 'แถบแม่เหล็กตลอดรอยต่อหลังคา', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
+  pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
+  pin('pack', 'เสียบช่องหลังเป้ได้', [-11, 2, -13], done && q >= 1);
+  if (!userMoved) { const wrapped = t > 0.5 || q > 0.3, near = wrapped || st.tau > 0.5, span = q > 0.5 ? 34 : wrapped ? 42 : near ? 50 : 95, cy = q > 0.5 ? 1 : wrapped || near ? 4 : 0;
+    ctl.target.lerp(new THREE.Vector3(q > 0.5 ? -11 : 0, cy, q > 0.5 ? -13 : 0), Math.min(1, dt * 3));
+    const dist = 20 + span * 1.3, c = ctl.target; cam.position.lerp(new THREE.Vector3(c.x - 0.42 * dist, 0.62 * dist, c.z + 0.72 * dist), Math.min(1, dt * 2)); }
+}
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 600 ? 50 : 34; cam.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+$('step').textContent = TXT[0];
+let last = performance.now();
+function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+window.__wc = { st, go, frame };
+</script>
+</body>
+</html>
