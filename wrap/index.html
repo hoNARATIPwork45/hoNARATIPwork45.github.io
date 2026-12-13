@@ -347,6 +347,7 @@ function campPlate(col) { const g = new THREE.Group(), w = mat(0xd9dde0, 0.4, 0.
   const food = new THREE.Mesh(new THREE.SphereGeometry(4.8, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(col)); food.scale.y = 0.4; food.position.y = 1; g.add(food);
   scene.add(g); return g; }
 // [object, loose position, final position, level, layout] layout 0 normal, 1 maximum
+const cutBowl = lowBowl(); cutBowl.visible = false;   // chopped veg on the side shelf in cutting mode
 const dishes = [[pot(), [-33, 14], [-7.6, 0], 0, 0], [lunchBox(), [33, -14], [7.5, 0], 0, 0], [lowBowl(), [31, 15], [7.5, 2], 1, 0],
   [pot(), [-34, 15], [-7.6, -7.3], 0, 1], [pot(), [-34, -15], [-7.6, 7.3], 0, 1],
   [campPlate(0xe0b24a), [36, -16], [7.5, -6.9], 0, 1], [campPlate(0x9bb35a), [36, 16], [7.5, 6.9], 0, 1],
@@ -469,10 +470,12 @@ function frame(dt) {
   shelf.visible = q < 0.3 || cut;
   shelf.position.set(cut ? 0 : 7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
   legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; p.position.y = 0; });
-  person.visible = cut && c >= 0.97; tab.visible = q >= 1 && !moving0;
+  person.visible = cut && c >= 0.97; cutBowl.visible = cut && c >= 0.95; if (cutBowl.visible) cutBowl.position.set(28, 0.26 + SHT + LEGH, -2); tab.visible = q >= 1 && !moving0;
   let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
   tab.position.set((x0p + x1p) / 2, top * 0.5, z1p + 1.2); if (cut) tab.visible = false;
-  if (cut) { shelf.visible = false; person.position.set(0, 0, who ? 0 : -10); posePerson(st.time, top - 0.16); }
+  if (cut) { const sk2 = ease((c - 0.55) / 0.35); shelf.visible = c > 0.5; legs.forEach(({ p, sx }) => { p.rotation.z = -sx * Math.PI / 2 * sk2; p.position.y = 0; });
+    shelf.position.set(28, 0.26 + SHT / 2 + LEGH * sk2 + 10 * (1 - sk2), -2);
+    person.position.set(0, 0, who ? 0 : -10); posePerson(st.time, top - 0.16); }
   const shelfTop = shelf.position.y + SHT / 2;
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
@@ -488,6 +491,7 @@ function frame(dt) {
   $('step').textContent = cut && c >= 1 && who === 0 ? 'ยืนหั่นบนโต๊ะได้เลย ก้อนพับหนา ~2 ซม. ไม่ลื่นบนโต๊ะ หน้าบนคือเขียงในตัว เสร็จแล้วกางห่อกับข้าวต่อได้ทันที' : st.cut && !cut ? 'พับเก็บ: ทุกส่วนพับลงไปข้างใต้ แผงเขียงในตัวอยู่บนสุด' : cut && c < 1 ? 'วางก้อนพับลง หน้าบนคือเขียงทันที' : cut ? 'เขียงอยู่ในตัวแผ่น ตอนห่อมันอยู่ด้านในเป็นพื้นรองหม้อ ตอนพับเก็บมันขึ้นมาอยู่บนสุดพอดี ไม่ต้องพกเขียง ไม่ต้องดึง ไม่มีชิ้นให้หาย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving && !cut, flat = done && t === 0 && !storing;
   pin('cutmat', 'เขียงในตัว: แผ่นแข็งเกรดอาหาร คั่นด้วยบานพับ', [12, 3, 12], cut && c >= 1);
+  pin('sideshelf', 'ชั้นลอยกางเป็นโต๊ะข้างเขียง วางชามผักที่หั่นแล้ว', [30, 9, 8], cut && c >= 1);
   pin('packed', 'ก้อนพับ 6–8 ชั้นเป็นฐานเขียง ไม่โยก', [-11, 1, 14], cut && c >= 1);
   pin('tab', 'สาย TPU ยึดชั้นลอยติดแผ่น ไม่หาย', tab.position.toArray(), done && q >= 1);
   pin('builtin', 'เขียงในตัว (ตอนห่ออยู่ด้านใน)', [-8, 0.6, -6], flat && st.tau < 0.5);
