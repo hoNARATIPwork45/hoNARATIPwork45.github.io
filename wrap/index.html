@@ -79,6 +79,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
 
   <div class="grid">
     <div class="card"><b>1 ชิ้น</b><span>ฝาชี + โต๊ะ + ชั้น 2 ชั้น + เขียง + ที่เก็บ จบในชิ้นเดียว</span></div>
+    <div class="card"><b>ระบายไอ</b><span>ตาข่ายละเอียด &lt; 0.3 มม. 2 จุดบนหลังคา ไอร้อนออกได้ ไม่เป็นหยดน้ำ มดลอดไม่ได้</span></div>
     <div class="card"><b>~330 ก.</b><span>แผ่น PP บาง 0.5 มม. + ขอบแม่เหล็ก + ชั้นลอยที่ยึดติดแผ่น</span></div>
     <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูบนโต๊ะกินข้าว</span></div>
     <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
@@ -97,6 +98,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
           <li><b>ฝาชีเกะกะ ไม่มีที่เก็บ</b> → พับเหลือ 23×28×2 ซม. เสียบลิ้นชัก</li>
           <li><b>หยิบเขียงทีไรต้องล้างหลายชิ้น</b> → ก้อนพับคือเขียงในตัว</li>
           <li><b>มือเปื้อน เปิดปิดยาก</b> → แม่เหล็กล็อก เปิดได้มือเดียว</li>
+          <li><b>ห่อของร้อนแล้วน้ำหยด กับข้าวแฉะ</b> → ช่องตาข่ายบนหลังคาให้ไอระเหยออก</li>
         </ul></div>
     </div>
   </section>
@@ -266,6 +268,7 @@ const MAG = (() => { const P = WC.build(1), F0 = WC.F, PRf = WC.PROFILE, sX = F0
   const pts = []; for (const sz of [-1, 1]) for (const xw of [-7, 7]) { const sx = xw > 0 ? 1 : -1;
     pts.push({ x: find((p) => p.id === 'strip' && p.sx === sx && p.sz === sz, sz * (ZE - 1.2), xw, sx > 0 ? X0 : -XE, sx > 0 ? XE : -X0), z: sz * (ZE - 1.2), wall: [xw, sz * (F0 + 1.3)] }); }
   return { steel, pts }; })();
+const VENTS = [[X0 + 7, -8], [X0 + 7, 8]];
 function sheetTex(top) {
   const c = document.createElement('canvas'); c.width = Math.round(2 * XE * PX); c.height = Math.round(2 * ZE * PX); const g = c.getContext('2d');
   const X = (x) => (x + XE) * PX, Z = (z) => (z + ZE) * PX;
@@ -293,8 +296,13 @@ function sheetTex(top) {
   // magnets: rubber magnet strip under the upper roof edge, steel tape on the lower roof, point magnets at the end-strip edges, steel washers on the end walls
   if (top) { g.fillStyle = '#3d4a44'; g.fillRect(X(XE - 1.7), Z(-F), 1.3 * PX, 2 * F * PX);
     for (const m of MAG.pts) { g.beginPath(); g.arc(X(m.x), Z(m.z), 0.9 * PX, 0, 7); g.fill(); } }
-  else { g.fillStyle = '#7c8580'; g.fillRect(X(MAG.steel - 0.9), Z(-F), 1.8 * PX, 2 * F * PX);
+  else { g.fillStyle = '#7c8580'; g.fillRect(X(MAG.steel - 2.6), Z(-F), 1.8 * PX, 2 * F * PX);
     for (const m of MAG.pts) { g.beginPath(); g.arc(X(m.wall[0]), Z(m.wall[1]), 1.1 * PX, 0, 7); g.fill(); } }
+  // micro-mesh vents (< 0.3 mm holes): see-through steel mesh window with a sage rim
+  for (const [vx, vz] of VENTS) { const x0 = X(vx - 1.5), z0 = Z(vz - 1.5), w = 3 * PX;
+    g.fillStyle = '#8fa898'; g.fillRect(x0 - 0.35 * PX, z0 - 0.35 * PX, w + 0.7 * PX, w + 0.7 * PX);
+    g.fillStyle = '#5d6560'; g.fillRect(x0, z0, w, w);
+    g.strokeStyle = 'rgba(220,225,222,.55)'; g.lineWidth = 1; for (let k = 0; k <= w; k += 3) { g.beginPath(); g.moveTo(x0 + k, z0); g.lineTo(x0 + k, z0 + w); g.moveTo(x0, z0 + k); g.lineTo(x0 + w, z0 + k); g.stroke(); } }
   // corner cord holes
   g.fillStyle = '#4f7a66'; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { g.beginPath(); g.arc(X(sx * (XE - 1.6)), Z(sz * (ZE - 1.6)), 0.7 * PX, 0, 7); g.fill(); }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
@@ -349,6 +357,9 @@ function campPlate(col) { const g = new THREE.Group(), w = mat(0xd9dde0, 0.4, 0.
   const food = new THREE.Mesh(new THREE.SphereGeometry(4.8, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(col)); food.scale.y = 0.4; food.position.y = 1; g.add(food);
   scene.add(g); return g; }
 // [object, loose position, final position, level, layout] layout 0 normal, 1 maximum
+const VENTW = (() => { const roof = WC.build(1).find((p) => p.id === 'roof' && p.sx > 0); return VENTS.map(([x, z]) => roof.map([x, z])); })();
+const steamMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, roughness: 1, depthWrite: false });
+const steam = []; for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), steamMat.clone()); m.visible = false; scene.add(m); steam.push({ m, v: i % 2, ph: i / 8 }); }
 const cutBowl = lowBowl(); cutBowl.visible = false;   // chopped veg on the side shelf in cutting mode
 const dishes = [[pot(), [-33, 14], [-7.6, 0], 0, 0], [lunchBox(), [33, -14], [7.5, 0], 0, 0], [lowBowl(), [31, 15], [7.5, 2], 1, 0],
   [pot(), [-34, 15], [-7.6, -7.3], 0, 1], [pot(), [-34, -15], [-7.6, 7.3], 0, 1],
@@ -485,6 +496,10 @@ function frame(dt) {
   dishes.forEach(([g, a, b, lvl, lay]) => { g.visible = !storing && lay === layout; const k = ease((st.tau - (lvl ? 0.3 : 0.45)) / (lvl ? 0.7 : 0.55));
     const y = lvl ? 0.26 + (shelfTop - 0.26) * k + Math.sin(Math.PI * k) * 5 : 0.26;
     g.position.set(a[0] + (b[0] - a[0]) * k, y, a[1] + (b[1] - a[1]) * k); });
+  const steamOn = t >= 1 && !storing && !cut && st.tau >= 1.99;
+  for (const p of steam) { p.m.visible = steamOn; if (!steamOn) continue; const k = (st.time * 0.35 + p.ph) % 1, b = VENTW[p.v];
+    p.m.position.set(b[0] + Math.sin(k * 6 + p.ph * 9) * 1.2 * k, b[1] + 0.6 + k * 14, b[2] + Math.cos(k * 5 + p.ph * 7) * 1.2 * k);
+    p.m.scale.setScalar(0.6 + k * 2.2); p.m.material.opacity = 0.45 * Math.sin(Math.PI * k); }
   const showMag = st.xr > 0.3 && t >= 1 && !storing; seam.visible = showMag; seam.position.y = seamY - 0.35; seam.scale.set(1, 1, 1);
   locks.forEach((m) => { m.visible = showMag; m.scale.set(1, 1, 1); });
   const step = st.tau >= 3.99 ? 4 : st.tau >= 2.99 ? 3 : st.tau >= 1.99 ? 2 : st.tau >= 0.99 ? 1 : 0, moving = st.tau !== st.tgt;
@@ -516,7 +531,9 @@ function frame(dt) {
   pin('h', 'สูง ~12 ซม.', [-F, 10.5, -F], done && t >= 1 && !storing);
   pin('bulge', 'พับสองข้อ ผนังป่องออก', [-(F + 2.8), 5.9, 6], done && t >= 1 && sk < 1 && !storing);
   pin('end', 'มุมจีบแบบห่อของขวัญ', [F - 4, 6, F + 2.8], done && t >= 1 && !storing);
+  pin('vent', 'ช่องระบายไอ ตาข่าย < 0.3 มม. ไอออกได้ มดเข้าไม่ได้', [VENTW[1][0], VENTW[1][1] + 1, VENTW[1][2]], done && t >= 1 && !storing);
   pin('seam', 'แม่เหล็กซ่อนใต้ขอบหลังคา (ติดมากับแผ่น)', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
+  pin('ventflat', 'ช่องระบายไอ 2 จุด', [X0 + 7, 0.3, 8], flat && st.tau < 0.5);
   pin('magflat', 'แถบแม่เหล็กติดมากับแผ่นตั้งแต่แรก', [XE - 1, 0.2, -8], flat && st.tau < 0.5);
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
   pin('pack', who ? 'เสียบช่องหลังเป้ได้' : 'เสียบลิ้นชัก / แขวนผนัง', [-11, 2, -13], done && q >= 1);
