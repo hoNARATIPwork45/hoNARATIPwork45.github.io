@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wrap Cover Trail ฝาชีห่อรุ่นเดินป่า โมเดล 3D</title>
+<title>Wrap Cover ฝาชีห่อ ชิ้นเดียว บ้าน + เดินป่า โมเดล 3D</title>
 <meta name="claude:search" content="Interactive 3D model of Wrap Cover Trail, the hiking version of a fold-up food cover: a thin 92 x 55 cm plastic sheet of about 330 g that lies on the forest floor as a ground table, turns its corrugated cutting mat into a folding shelf for two levels, wraps a camping pot and food into a 36 cm bundle 12 cm tall with magnet locks, can hang from a branch by its corner cord holes, and folds to 23 x 28 x 2 cm for a backpack. Step buttons, play-through, see-through view, labels and live sizes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&family=Prompt:wght@500;600&display=swap">
@@ -40,6 +40,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .card{background:var(--chip);border-radius:14px;padding:16px 18px;box-shadow:0 1px 6px #0001}
 .card b{display:block;font:600 26px/1.2 Prompt,sans-serif}
 .card span{color:var(--mute);font-size:14px}
+.who2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.who2 ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.who2 li{margin:4px 0}
+.seg.who button{font-size:15px}
 section{margin:30px 0}
 ul{margin:0;padding-left:20px}
 li{margin:4px 0}
@@ -48,12 +52,16 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
 </head>
 <body>
 <header class="in">
-  <h1>Wrap Cover Trail ฝาชีห่อรุ่นเดินป่า 2 ชั้น</h1>
-  <p>แผ่นบาง 92×55 ซม. หนัก ~330 ก. ปูกับพื้นเป็นโต๊ะกินข้าว แผ่นรองหั่นลูกฟูกพับขาเป็นชั้นลอย ห่อหม้อสนามกับของกินได้ 2 ชั้น ล็อกด้วยแม่เหล็ก พับเก็บเหลือ 23×28 ซม. ลากเพื่อหมุนดู เลื่อนล้อเมาส์เพื่อซูม</p>
+  <h1>Wrap Cover ฝาชีห่อ ชิ้นเดียว ใช้ได้ทั้งบ้านและเดินป่า</h1>
+  <p>แผ่นบาง 92×55 ซม. หนัก ~330 ก. กางเป็นโต๊ะ ตั้งชั้นลอยได้ 2 ชั้น ห่อกับข้าวกันมด ล็อกด้วยแม่เหล็ก พับเก็บเหลือ 23×28 ซม. และหน้าบนของก้อนพับคือเขียงในตัว เลือกผู้ใช้ด้านล่างเพื่อดูการใช้งานของแต่ละคน ลากเพื่อหมุนดู เลื่อนล้อเมาส์เพื่อซูม</p>
 </header>
 <main class="in">
   <div id="stage"><div id="load">กำลังโหลดโมเดล…</div><div id="dim"></div></div>
   <div class="ctl">
+    <div class="seg who" role="group" aria-label="ผู้ใช้">
+      <button id="w0" aria-pressed="true">🏠 แม่บ้าน</button>
+      <button id="w1" aria-pressed="false">🥾 คนเดินป่า</button>
+    </div>
     <div class="seg" role="group" aria-label="ขั้นตอน">
       <button id="s0" aria-pressed="true">1 ปูกับพื้น</button>
       <button id="s1" aria-pressed="false">2 ตั้งชั้น</button>
@@ -72,23 +80,45 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
   <p id="step" aria-live="polite"></p>
 
   <div class="grid">
-    <div class="card"><b>~330 ก.</b><span>แผ่น PP บาง 0.5 มม. + ขอบแม่เหล็ก + แผ่นรองหั่นลูกฟูก</span></div>
-    <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูเป็นโต๊ะบนพื้นดิน</span></div>
+    <div class="card"><b>1 ชิ้น</b><span>ฝาชี + โต๊ะ + ชั้น 2 ชั้น + เขียง + ที่เก็บ ใช้ได้ทั้งในบ้านและในป่า</span></div>
+    <div class="card"><b>~330 ก.</b><span>แผ่น PP บาง 0.5 มม. + ขอบแม่เหล็ก + ชั้นลอยที่ยึดติดแผ่น</span></div>
+    <div class="card"><b>92×55 ซม.</b><span>แผ่นกาง ปูบนโต๊ะกินข้าวหรือบนพื้นดิน</span></div>
     <div class="card"><b>~36×36×12 ซม.</b><span>2 ชั้น: หม้อสนาม Ø14 ข้างหนึ่ง อีกข้างกล่องข้าวใต้ชั้น + ชามบนชั้น</span></div>
-    <div class="card"><b>สูงสุด 6 ชิ้น</b><span>หม้อสนาม Ø14 × 2 + จานแคมป์ Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)</span></div>
-    <div class="card"><b>26×28 ซม.</b><span>ชั้นลอย PP ลูกฟูก พับขา 5.5 ซม. ได้ชั้น 15×28 ตอนเก็บสอดเข้าช่องในก้อนพับ</span></div>
-    <div class="card"><b>~23×28×2 ซม.</b><span>ตอนพับเก็บ เสียบช่องหลังเป้ได้</span></div>
+    <div class="card"><b>สูงสุด 6 ชิ้น</b><span>หม้อ Ø14 × 2 + จาน Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)</span></div>
+    <div class="card"><b>26×28 ซม.</b><span>ชั้นลอย PP ลูกฟูก พับขา 5.5 ซม. ได้ชั้น 15×28 ยึดติดแผ่นด้วยสาย TPU ตอนเก็บสอดเข้าช่องในก้อนพับ</span></div>
+    <div class="card"><b>~23×28×2 ซม.</b><span>ตอนพับเก็บ หน้าบนเป็นเขียง เสียบลิ้นชักหรือช่องหลังเป้</span></div>
   </div>
 
   <section>
-    <h2>ต่างจากรุ่นบ้านอย่างไร</h2>
+    <h2>ตอบโจทย์ใคร</h2>
+    <div class="who2">
+      <div class="card"><b>🏠 แม่บ้าน</b>
+        <ul>
+          <li><b>มดขึ้นกับข้าวบนโต๊ะ</b> → พื้นปิด ห่อขึ้นจากด้านล่าง ปิดมิดทุกด้าน</li>
+          <li><b>ฝาชีครอบได้ไม่กี่จาน</b> → ชั้นลอย 2 ชั้น ใส่ 2 หม้อ + 4 จาน</li>
+          <li><b>ฝาชีเกะกะ ไม่มีที่เก็บ</b> → พับเหลือ 23×28×2 ซม. เสียบลิ้นชัก</li>
+          <li><b>หยิบเขียงทีไรต้องล้างหลายชิ้น</b> → ก้อนพับคือเขียงในตัว</li>
+          <li><b>มือเปื้อน เปิดปิดยาก</b> → แม่เหล็กล็อก เปิดได้มือเดียว</li>
+        </ul></div>
+      <div class="card"><b>🥾 คนเดินป่า</b>
+        <ul>
+          <li><b>ไม่มีโต๊ะ กินบนดินเปื้อน</b> → กางเป็นโต๊ะสะอาดบนพื้นดิน</li>
+          <li><b>ของกินเหลือโดนมด สัตว์</b> → ห่อ ล็อก แล้วแขวนกิ่งไม้</li>
+          <li><b>ของเยอะ เป้เต็ม</b> → หนัก ~330 ก. แบน 2 ซม. เสียบหลังเป้</li>
+          <li><b>ต้องพกเขียงอีกชิ้น</b> → ไม่ต้อง เขียงอยู่ในตัวแผ่น</li>
+          <li><b>ชิ้นส่วนหาย</b> → ชั้นลอยยึดติดแผ่นด้วยสาย ไม่มีชิ้นหลุด</li>
+        </ul></div>
+    </div>
+  </section>
+  <section>
+    <h2>ทำงานอย่างไร</h2>
     <ul>
-      <li><b>เบาและบาง:</b> ใช้โมดูลเดียว แผ่นบาง 0.5 มม. ตารางเส้นพับทุก 5 ซม.</li>
+      <li><b>เบาและบาง:</b> แผ่นบาง 0.5 มม. ตารางเส้นพับทุก 5 ซม. ล้างน้ำได้ทั้งแผ่น</li>
       <li><b>เขียงในตัว:</b> แผงหนึ่งของแผ่น (23×28 ซม.) เป็นแผ่นแข็งเกรดอาหาร คั่นด้วยบานพับตามเส้นพับ ตอนห่อมันอยู่ด้านในเป็นพื้นรองหม้อ ตอนพับเก็บทุกส่วนพับลงข้างใต้ มันจึงขึ้นมาอยู่บนสุด วางลงก็หั่นได้เลย</li>
-      <li><b>ชั้นลอย:</b> พับขอบแผ่นรองหั่นสองข้างลงเป็นขา ได้ชั้นสูง 5.5 ซม.</li>
+      <li><b>ชั้นลอย:</b> แผ่น PP ลูกฟูกยึดติดแผ่นด้วยสาย TPU พับขอบสองข้างลงเป็นขา ได้ชั้นสูง 5.5 ซม.</li>
       <li><b>สูงราว 12 ซม.:</b> หม้อสนามตั้งได้เต็มความสูงข้างหนึ่ง อีกข้างแบ่ง 2 ชั้น</li>
-      <li><b>รูร้อยเชือกที่มุม:</b> ห่อแล้วแขวนกิ่งไม้ได้ ช่วยกันมดและสัตว์อีกชั้น</li>
-      <li><b>หลักการเดียวกับรุ่นบ้าน:</b> พื้นปิด ผนังพับสองข้อ มุมจีบ ล็อกด้วยแม่เหล็ก</li>
+      <li><b>รูร้อยเชือกที่มุม:</b> ในบ้านแขวนตะขอ ในป่าแขวนกิ่งไม้ ช่วยกันมดและสัตว์อีกชั้น</li>
+      <li><b>โครงสร้าง:</b> พื้นปิด ผนังพับสองข้อ มุมจีบ ล็อกด้วยแม่เหล็ก</li>
     </ul>
   </section>
 </main>
@@ -221,6 +251,10 @@ const soil = (() => { const c = document.createElement('canvas'); c.width = c.he
   for (let i = 0; i < 90; i++) { g.save(); g.translate(Math.random() * 512, Math.random() * 512); g.rotate(Math.random() * 6.3);
     g.fillStyle = ['#8a7a3a', '#6f7d3c', '#a0773b', '#5e6b34'][i % 4]; g.beginPath(); g.ellipse(0, 0, 9 + Math.random() * 6, 4 + Math.random() * 2, 0, 0, 7); g.fill(); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); return t; })();
+const wood = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  for (let i = 0; i < 8; i++) { g.fillStyle = ['#b8875a', '#ad7d51', '#c29061', '#a97a4f'][i % 4]; g.fillRect(0, i * 64, 512, 64); g.fillStyle = 'rgba(60,35,15,.35)'; g.fillRect(0, i * 64, 512, 2); }
+  for (let i = 0; i < 400; i++) { g.strokeStyle = 'rgba(90,55,25,' + (0.05 + Math.random() * 0.1) + ')'; g.lineWidth = 1; const y = Math.random() * 512, x = Math.random() * 512; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 40, y + 2, x + 80, y - 2, x + 140, y + 1); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1.5); return t; })();
 const ground = new THREE.Mesh(new THREE.BoxGeometry(200, 2, 140), new THREE.MeshStandardMaterial({ map: soil, roughness: 1 }));
 ground.position.set(0, -1.02, 0); ground.receiveShadow = true; scene.add(ground);
 
@@ -279,7 +313,7 @@ function boardPiece(x0, w) { const t = boardTex.clone(); t.needsUpdate = true; t
   const top = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 });
   return [sideMat, sideMat, top, gripMat, sideMat, sideMat]; }
 const shelf = new THREE.Group(); scene.add(shelf);
-const tab = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 2.6), new THREE.MeshStandardMaterial({ color: 0xe07b2a, roughness: 0.7 })); tab.castShadow = true; scene.add(tab); tab.visible = false;
+const tab = new THREE.Mesh(new THREE.BoxGeometry(4, 0.4, 2.2), new THREE.MeshStandardMaterial({ color: 0x8fa898, roughness: 0.9 })); tab.castShadow = true; scene.add(tab); tab.visible = false;
 const shelfBoard = new THREE.Mesh(new THREE.BoxGeometry(TOPW, SHT, 28), boardPiece(LEGH, TOPW)); shelfBoard.castShadow = shelfBoard.receiveShadow = true; shelf.add(shelfBoard);
 const legs = [-1, 1].map((sx) => { const p = new THREE.Group(); p.position.set(sx * TOPW / 2, 0, 0);
   const m = new THREE.Mesh(new THREE.BoxGeometry(LEGH, SHT, 28), boardPiece(sx < 0 ? 0 : LEGH + TOPW, LEGH)); m.position.x = sx * LEGH / 2; m.castShadow = m.receiveShadow = true; p.add(m); shelf.add(p); return { p, sx }; });
@@ -339,6 +373,10 @@ function posePerson(time, lift) {
   knife.position.copy(targets['1']); knife.rotation.x = -0.15 - chop * 0.03; }
 function setLayout(i) { layout = i; for (let j = 0; j < 2; j++) $('l' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
 for (let j = 0; j < 2; j++) $('l' + j).onclick = () => setLayout(j);
+function setWho(i) { who = i; TXT = i ? TXT_TRAIL : TXT_HOME; for (let j = 0; j < 2; j++) $('w' + j).setAttribute('aria-pressed', j === i);
+  ground.material.map = i ? soil : wood; ground.material.needsUpdate = true; setLayout(i ? 0 : 1);
+  document.querySelectorAll('[data-who]').forEach((el) => { el.hidden = +el.dataset.who !== i; }); }
+for (let j = 0; j < 2; j++) $('w' + j).onclick = () => setWho(j);
 
 // magnet locks: strip along the roof seam + point magnets at the bottom of each gift-wrap end
 const PR = WC.PROFILE, seamX = F + PR[2][0] - (XE - X0), seamY = PR[2][1] + WC.T + 0.12;
@@ -347,7 +385,9 @@ const locks = []; for (const sz of [-1, 1]) for (const x of [-7, 7]) { const m =
   m.rotation.x = Math.PI / 2; m.position.set(x, 1.1, sz * (F + 4 * WC.T + 0.25)); scene.add(m); locks.push(m); }
 
 const st = { tau: 0, tgt: 0, xr: 0, cut: false, time: 0, ck: 0 };
-const TXT = ['ปูแผ่นกับพื้นดินเป็นโต๊ะกินข้าว พื้นแผ่นกันดินกับมด แผ่นรองหั่นลูกฟูกวางตรงกลาง ใช้หั่นตอนทำอาหาร', 'พับขอบแผ่นรองหั่นลงเป็นขา ได้ชั้นลอยสูง 5.5 ซม. หม้อสนามข้างหนึ่ง กล่องข้าวใต้ชั้น ชามบนชั้น', 'พับผนังสองข้อ สูงราว 12 ซม. มุมจีบแนบผนังหัวท้าย หลังคาสองฝั่งทับกัน ปลายพับลงแบบห่อของขวัญ', 'กดปิด แม่เหล็กดูดติดเอง ร้อยเชือกที่รูมุมแล้วแขวนกิ่งไม้ได้', 'เก็บ: พับขาแผ่นรองหั่นเข้า พับแผ่นครึ่งตามยาว พับปลายสองข้างเข้า แล้วพับครึ่งอีกที แผ่นรองหั่นสอดไว้ข้างใน'];
+const TXT_TRAIL = ['ปูแผ่นกับพื้นดินเป็นโต๊ะกินข้าว พื้นแผ่นกันดินกับมด แผ่นรองหั่นลูกฟูกวางตรงกลาง ใช้หั่นตอนทำอาหาร', 'พับขอบแผ่นรองหั่นลงเป็นขา ได้ชั้นลอยสูง 5.5 ซม. หม้อสนามข้างหนึ่ง กล่องข้าวใต้ชั้น ชามบนชั้น', 'พับผนังสองข้อ สูงราว 12 ซม. มุมจีบแนบผนังหัวท้าย หลังคาสองฝั่งทับกัน ปลายพับลงแบบห่อของขวัญ', 'กดปิด แม่เหล็กดูดติดเอง ร้อยเชือกที่รูมุมแล้วแขวนกิ่งไม้ได้', 'เก็บ: พับขาแผ่นรองหั่นเข้า พับแผ่นครึ่งตามยาว พับปลายสองข้างเข้า แล้วพับครึ่งอีกที แผ่นรองหั่นสอดไว้ข้างใน'];
+const TXT_HOME = ['กางบนโต๊ะกินข้าว พื้นแผ่นปิดกั้นมดที่เดินมาตามโต๊ะ ตรงกลางมีเขียงในตัวสีขาว', 'วางกับข้าวที่เหลือ พับขาชั้นลอยลง ได้ 2 ชั้น ใส่หม้อแกง 2 ใบ + จานกับข้าว 4 จาน ไม่ต้องซ้อนจานทับกัน', 'ห่อขึ้นมาจากด้านล่าง ผนังพับสองข้อ มุมจีบ ปิดมิดทุกด้าน ไม่มีช่องให้มดหรือแมลงวันเข้า', 'กดปิด แม่เหล็กดูดติดเอง เปิดด้วยมือเดียวตอนจะกิน ไม่ต้องรัดสาย แขวนตะขอในครัวได้ด้วยรูที่มุม', 'ล้างแล้วพับเก็บ 23×28×2 ซม. เสียบในลิ้นชักหรือแขวนผนัง หน้าบนของก้อนพับเป็นเขียงไว้หั่นผักทันที'];
+let who = 0, TXT = TXT_HOME;
 function setCut(on) { st.cut = on; st.ck = 0; if (on) st.tgt = 4; $('cut').setAttribute('aria-pressed', on); if (on) for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', false); userMoved = false; }
 $('cut').onclick = () => { stopPlay(); setCut(!st.cut); if (!st.cut) go(Math.round(st.tgt)); };
 function go(i) { if (st.cut) setCut(false); st.tgt = i; for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
@@ -427,27 +467,27 @@ function frame(dt) {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = 0; for (let i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); y1 = Math.max(y1, pos[i + 1]); }
   $('dim').innerHTML = cut && c < 1 ? 'พับเสร็จ = เขียง<small>หน้าบนของก้อนพับคือเขียงในตัว</small>' : cut ? 'โหมดหั่น<small>เขียงในตัว 23×28 ซม. บนก้อนพับหนา ~2 ซม.</small>' : q >= 1 ? `เก็บ ${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} × ~2 ซม.<small>~330 ก. · หน้าบนคือเขียงในตัว</small>`
     : storing && t === 0 ? 'กำลังพับเก็บ…<small>พับครึ่ง พับปลาย พับครึ่งอีกที</small>' : storing ? 'กำลังคลี่ห่อ…<small>ยกหม้อออก</small>'
-    : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม'}</small>`
+    : t >= 1 ? `${(x1 - x0).toFixed(0)} × ${(z1 - z0).toFixed(0)} ซม. · สูง ${y1.toFixed(0)} ซม.<small>${layout ? 'ใส่สูงสุด: หม้อ Ø14 × 2 + จาน Ø13 × 4' : (who === 0 ? 'แกง 2 หม้อ + กับข้าว 4 จาน' : '2 ชั้น · หม้อสนาม + กล่องข้าว + ชาม')}</small>`
     : t > 0 ? 'กำลังห่อ…<small>พับตามเส้นพับหลัก</small>' : `แผ่นกาง 92 × 55 ซม.<small>หนัก ~330 ก.</small>`;
   $('step').textContent = st.cut && !cut ? 'พับเก็บ: ทุกส่วนพับลงไปข้างใต้ แผงเขียงในตัวอยู่บนสุด' : cut && c < 1 ? 'วางก้อนพับลง หน้าบนคือเขียงทันที' : cut ? 'เขียงอยู่ในตัวแผ่น ตอนห่อมันอยู่ด้านในเป็นพื้นรองหม้อ ตอนพับเก็บมันขึ้นมาอยู่บนสุดพอดี ไม่ต้องพกเขียง ไม่ต้องดึง ไม่มีชิ้นให้หาย' : TXT[moving ? Math.min(4, Math.ceil(st.tau - 0.001)) : step] || TXT[0];
   const done = !moving && !cut, flat = done && t === 0 && !storing;
   pin('cutmat', 'เขียงในตัว: แผ่นแข็งเกรดอาหาร คั่นด้วยบานพับ', [12, 3, 12], cut && c >= 1);
   pin('packed', 'ก้อนพับ 6–8 ชั้นเป็นฐานเขียง ไม่โยก', [-11, 1, 14], cut && c >= 1);
-  pin('tab', 'แถบดึงชั้นลอยออก', tab.position.toArray(), done && q >= 1);
+  pin('tab', 'สาย TPU ยึดชั้นลอยติดแผ่น ไม่หาย', tab.position.toArray(), done && q >= 1);
   pin('builtin', 'เขียงในตัว (ตอนห่ออยู่ด้านใน)', [-8, 0.6, -6], flat && st.tau < 0.5);
   pin('mat', 'ชั้นลอยพับได้ 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
   pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
   pin('grid', 'ตารางเส้นพับทุก 5 ซม.', [-36, 0.2, -18], flat && st.tau < 0.5);
-  pin('hole', 'รูร้อยเชือกแขวนกิ่งไม้', [XE - 1.6, 0.2, ZE - 1.6], flat && st.tau < 0.5);
-  pin('floor', 'พื้นแผ่นกันดินกับมด', [-28, 0.2, 16], flat && st.tau < 0.5);
-  pin('pot', layout ? 'หม้อสนาม Ø14 × 2' : 'หม้อสนาม Ø14', [-7.6, 9.2, layout ? 7.3 : 0], flat && st.tau >= 0.99);
+  pin('hole', who ? 'รูร้อยเชือกแขวนกิ่งไม้' : 'รูมุมแขวนตะขอในครัว', [XE - 1.6, 0.2, ZE - 1.6], flat && st.tau < 0.5);
+  pin('floor', who ? 'พื้นแผ่นกันดินกับมด' : 'พื้นปิด มดจากโต๊ะเข้าไม่ได้', [-28, 0.2, 16], flat && st.tau < 0.5);
+  pin('pot', who === 0 ? 'หม้อแกง Ø14 × 2' : layout ? 'หม้อสนาม Ø14 × 2' : 'หม้อสนาม Ø14', [-7.6, 9.2, layout ? 7.3 : 0], flat && st.tau >= 0.99);
   pin('plates', 'จาน Ø13 × 4 (ใต้ชั้น 2 บนชั้น 2)', [14, 8, -7], flat && st.tau >= 0.99 && layout === 1);
   pin('h', 'สูง ~12 ซม.', [-F, 10.5, -F], done && t >= 1 && !storing);
   pin('bulge', 'พับสองข้อ ผนังป่องออก', [-(F + 2.8), 5.9, 6], done && t >= 1 && sk < 1 && !storing);
   pin('end', 'มุมจีบแบบห่อของขวัญ', [F - 4, 6, F + 2.8], done && t >= 1 && !storing);
   pin('seam', 'แถบแม่เหล็กตลอดรอยต่อหลังคา', [seamX, seamY + 0.3, 8], done && sk >= 1 && !storing);
   pin('lock', 'จุดล็อกแม่เหล็กที่ปลายห่อ', locks[3].position.toArray(), done && sk >= 1 && !storing);
-  pin('pack', 'เสียบช่องหลังเป้ได้', [-11, 2, -13], done && q >= 1);
+  pin('pack', who ? 'เสียบช่องหลังเป้ได้' : 'เสียบลิ้นชัก / แขวนผนัง', [-11, 2, -13], done && q >= 1);
   if (!userMoved && cut && c < 0.95) { ctl.target.lerp(new THREE.Vector3(0, 3, 16), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(-50, 72, 105), Math.min(1, dt * 2)); }
   else if (!userMoved && cut) { ctl.target.lerp(new THREE.Vector3(-8, 30, -6), Math.min(1, dt * 3)); cam.position.lerp(new THREE.Vector3(80, 95, 130), Math.min(1, dt * 2)); }
   else if (!userMoved) { const wrapped = t > 0.5 || q > 0.3, near = wrapped || st.tau > 0.5, span = q > 0.5 ? 34 : wrapped ? 42 : near ? 50 : 95, cy = q > 0.5 ? 1 : wrapped || near ? 4 : 0;
@@ -460,7 +500,8 @@ $('step').textContent = TXT[0];
 let last = performance.now();
 function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__wc = { st, go, frame, setLayout, setCut };
+window.__wc = { st, go, frame, setLayout, setCut, setWho };
+setWho(0);
 </script>
 </body>
 </html>
