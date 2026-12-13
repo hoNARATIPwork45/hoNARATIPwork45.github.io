@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
 button:disabled{opacity:.4;cursor:not-allowed}
 #play{background:var(--ink);color:var(--bg)}
-#corner[aria-pressed=true],#cut[aria-pressed=true]{background:var(--acc);color:#fff}
+#spin[aria-pressed=true],#corner[aria-pressed=true],#cut[aria-pressed=true]{background:var(--acc);color:#fff}
 .tog{display:flex;align-items:center;gap:6px;font-weight:600;font-size:15px;min-height:44px;padding:0 6px;cursor:pointer}
 .tog input{width:20px;height:20px;accent-color:var(--acc)}
 #step{margin:6px 2px 0;font:600 17px/1.4 Prompt,sans-serif;min-height:1.4em}
@@ -76,6 +76,7 @@ footer{color:var(--mute);font-size:14px;padding:10px 0 40px}
     <button id="cut" aria-pressed="false">🔪 โหมดหั่น</button>
     <button id="corner" aria-pressed="false">🔍 ดูมุมพับใกล้ ๆ</button>
     <button id="play">▶ เล่นทั้งหมด</button>
+    <button id="spin" aria-pressed="false">🔄 หมุน 360°</button>
     <label class="tog"><input id="xray" type="checkbox" autocomplete="off"> มองทะลุ</label>
   </div>
   <p id="step" aria-live="polite"></p>
@@ -239,7 +240,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(34, 1, 2, 1500);
 cam.position.set(-40, 90, 100);
 const ctl = new THREE.OrbitControls(cam, renderer.domElement);
-ctl.enableDamping = true; ctl.maxPolarAngle = 1.45; ctl.minDistance = 20; ctl.maxDistance = 300;
+ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI - 0.05; ctl.minDistance = 20; ctl.maxDistance = 300;
 let userMoved = false; ctl.addEventListener('start', () => { userMoved = true; });
 scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8a6a, 0.62));
 const sun = new THREE.DirectionalLight(0xfff4e0, 0.6); sun.position.set(-50, 110, 60); sun.castShadow = true;
@@ -423,6 +424,8 @@ $("corner").onclick = () => { stopPlay(); go(3); st.tau = 1; st.corner = true; $
 $('cut').onclick = () => { stopPlay(); setCut(!st.cut); if (!st.cut) go(Math.round(st.tgt)); };
 function go(i) { if (st.cut) setCut(false); st.corner = false; $("corner").setAttribute("aria-pressed", false); st.tgt = i; for (let j = 0; j < 5; j++) $('s' + j).setAttribute('aria-pressed', j === i); userMoved = false; }
 for (let j = 0; j < 5; j++) $('s' + j).onclick = () => { stopPlay(); go(j); };
+ctl.autoRotateSpeed = 4;
+$('spin').onclick = () => { ctl.autoRotate = !ctl.autoRotate; $('spin').setAttribute('aria-pressed', ctl.autoRotate); if (ctl.autoRotate) userMoved = true; };
 let xray = false; $('xray').checked = false; $('xray').onchange = (e) => { xray = e.target.checked; };
 let playT = null;
 function stopPlay() { if (playT) { playT.forEach(clearTimeout); playT = null; $('play').textContent = '▶ เล่นทั้งหมด'; } }
@@ -450,7 +453,7 @@ const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 2 * x * 
 function frame(dt) {
   const speed = st.corner ? 1 / 9 : st.tau > 1 && st.tau < 2 || st.tgt === 2 && st.tau >= 1 && st.tau < 2 ? 1 / 4 : st.tau > 3 || st.tgt > 3 && st.tau >= 3 ? 1 / 6 : 1 / 1.4;
   if (st.tau !== st.tgt) st.tau += Math.sign(st.tgt - st.tau) * Math.min(dt * speed, Math.abs(st.tgt - st.tau));
-  st.time += dt;
+  st.time += dt; if (ctl.autoRotate) userMoved = true;
   // cutting mode: first unwrap to flat (tau -> 0), then ck runs 0..1 over ~5 s:
   // mat lifts off, sheet folds up (storage folds), pack slides under the mat, mat drops onto it, person appears
   if (st.cut && st.tau === 4) st.ck = Math.min(1, st.ck + dt / 5);
@@ -540,7 +543,8 @@ function resize() { const w = stage.clientWidth, h = stage.clientHeight; rendere
 new ResizeObserver(resize).observe(stage); resize();
 $('step').textContent = TXT[0];
 let last = performance.now();
-function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt); ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }
+function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; frame(dt);
+  const under = cam.position.y < 0.5; ground.visible = !under; homeSet.visible = !under && who === 0; /* look from below: hide the table/ground */ ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
 window.__wc = { st, go, frame, setLayout, setCut, setWho, cam, ctl, hold: () => { userMoved = true; } };
 setWho(0);
