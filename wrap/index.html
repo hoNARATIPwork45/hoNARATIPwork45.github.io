@@ -524,9 +524,9 @@ function frame(dt) {
   shelf.visible = q < 0.3 || cut;
   shelf.position.set(cut ? 0 : 7.5 * up, 0.26 + SHT / 2 + LEGH * Math.sin(phi) + SHT * (1 - up), 0);
   legs.forEach(({ p, sx }) => { p.rotation.z = -sx * phi; p.position.y = 0; });
-  person.visible = cut && c >= 0.97; cutBowl.visible = cut && c >= 0.95; if (cutBowl.visible) cutBowl.position.set(28, 0.26 + SHT + LEGH, -2); tab.visible = q >= 1 && !moving0;
+  person.visible = cut && c >= 0.97; cutBowl.visible = cut && c >= 0.95; if (cutBowl.visible) cutBowl.position.set(28, 0.26 + SHT + LEGH, -2); tab.visible = false;
   let top = 0; for (let i = 1; i < pos.length; i += 3) top = Math.max(top, pos[i]);
-  tab.position.set((x0p + x1p) / 2, top * 0.5, z1p + 1.2); if (cut) tab.visible = false;
+  tab.position.set((x0p + x1p) / 2, top * 0.5, z1p + 1.2); tab.visible = false;
   if (cut) { const sk2 = ease((c - 0.55) / 0.35); shelf.visible = c > 0.5; legs.forEach(({ p, sx }) => { p.rotation.z = -sx * Math.PI / 2 * sk2; p.position.y = 0; });
     shelf.position.set(28, 0.26 + SHT / 2 + LEGH * sk2 + 10 * (1 - sk2), -2);
     person.position.set(0, 0, who ? 0 : -10); posePerson(st.time, top - 0.16); }
@@ -558,7 +558,6 @@ function frame(dt) {
   pin('cutmat', 'เขียงในตัว: แผ่นแข็งเกรดอาหาร คั่นด้วยบานพับ', [12, 3, 12], cut && c >= 1);
   pin('sideshelf', 'ชั้นลอย (วางชามผักที่หั่นแล้ว)', [30, 9, 8], cut && c >= 1);
   pin('packed', 'ก้อนพับ 6–8 ชั้นเป็นฐานเขียง ไม่โยก', [-11, 1, 14], cut && c >= 1);
-  pin('tab', 'แถบดึงชั้นลอยที่เก็บในก้อนพับ', tab.position.toArray(), done && q >= 1);
   pin('builtin', 'เขียงในตัว (ตอนห่ออยู่ด้านใน)', [-8, 0.6, -6], flat && st.tau < 0.5);
   pin('mat', 'ชั้นลอยพับได้ 26×28 ซม.', [-9, 0.6, 9], flat && st.tau < 0.5);
   pin('shelf', 'พับขาเป็นชั้นลอย 5.5 ซม.', [15, 4, 12], flat && st.tau >= 0.99);
