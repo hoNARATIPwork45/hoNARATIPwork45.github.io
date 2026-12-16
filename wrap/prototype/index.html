@@ -108,7 +108,8 @@ ol.steps b{display:block}
 <div class="viewer">
   <div id="c3d" style="height:400px;position:relative;touch-action:none"></div>
   <div class="vbar" id="cbar">
-    <button data-i="0">① มุมแบน</button><button data-i="1">② ยกผนัง → หูโผล่</button><button data-i="2">③ พับหูแนบผนังหัว</button><button data-i="3">④ แถบปิดทับ</button><button id="cplay">▶ เล่นช้า ๆ</button>
+    <button data-i="0">① มุมแบน</button><button data-i="1">② ยก 30°</button><button data-i="2">③ ยก 60°</button><button data-i="3">④ ตั้งตรง หูโผล่</button><button data-i="4">⑤ พับหูแนบผนังหัว</button><button data-i="5">⑥ แถบปิดทับ</button><button id="cplay">▶ เล่นช้า ๆ</button>
+    <label style="display:flex;align-items:center;gap:8px;flex:1 1 100%;font-size:14px;color:var(--dim)">เลื่อนดูเอง <input id="cslider" type="range" min="0" max="3" step="0.005" value="0" style="flex:1"></label>
   </div>
   <div id="ccap" style="padding:0 14px 12px;font-size:16px;min-height:52px"></div>
 </div>
@@ -501,6 +502,7 @@ el('text', { x: 34.5, y: 43, 'text-anchor': 'middle', 'font-size': 3, fill: '#6b
   const edgeMat = new THREE.LineBasicMaterial({ color: 0x3b3128 }); const edges = new THREE.LineSegments(new THREE.BufferGeometry(), edgeMat); scene.add(edges);
   const label = (t, col) => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.font = '700 54px Sarabun, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeText(t, 128, 50); g.fillStyle = col; g.fillText(t, 128, 50);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(6, 2.25, 1); sp.renderOrder = 9; scene.add(sp); return sp; };
+  const LD = label('ร่องหุบ', '#2f6f9f'); LD.scale.set(5, 1.9, 1);
   const LA = label('A', '#2f6f9f'), LB = label('B', '#c06a1a'), LW = label('ผนังซ้าย', '#4b4438'), LE = label('ผนังหัว', '#4b4438'), LF = label('พื้น', '#4b4438');
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   function setTris(mesh, tris) { const p = []; for (const t of tris) for (const v of t) p.push(v.x, v.y, v.z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); mesh.geometry.dispose(); mesh.geometry = g; }
@@ -541,29 +543,38 @@ el('text', { x: 34.5, y: 43, 'text-anchor': 'middle', 'font-size': 3, fill: '#6b
     const cen = (a, b, c) => a.clone().add(b).add(c).multiplyScalar(1 / 3);
     LA.position.copy(cen(O, Pa, Da)).add(nA.clone().multiplyScalar(4)); LB.position.copy(cen(O, Pb, Db)).add(V(t > 1 ? -0.6 : 0, 0, 0));
     LB.visible = t < 1.6; LA.visible = t < 2.6; LF.visible = t < 0.3;
+    LD.visible = t > 0.08 && t < 0.97; LD.position.copy(O.clone().add(D).multiplyScalar(0.5)).add(V(-1.5, 1.6, -1.5));
     LW.position.copy(wl(Wd * 0.65, s * 0.55)).add(V(0, 0, -0.8)); LE.position.copy(we(Wd * 0.7, s * 0.55)).add(V(-0.8, 0, 0)); LF.position.set(Wd * 0.6, 0.4, Wd * 0.6);
   }
-  const STOP = [0, 1, 2, 3];
+  const STOP = [0, 1 / 3, 2 / 3, 1, 2, 3];
   const CAPS = [
     '<b>① มุมแบน</b> สี่เหลี่ยมมุมมีเส้นทแยงแบ่งเป็น 2 สามเหลี่ยม: <b style="color:#2f6f9f">A</b> ติดผนังซ้าย <b style="color:#c06a1a">B</b> ติดผนังหัว',
-    '<b>② ยกผนังทั้งสองขึ้นพร้อมกัน</b> A กับ B ถูกดึงขึ้นตาม แล้วพับเข้าหากันตามเส้นทแยง (ด้านหน้าประกบกัน) กลายเป็น "หู" สามเหลี่ยมยื่นออกนอกมุม ไม่ต้องดันเอง มันจะพับตัวเอง',
-    '<b>③ พับหูแนบผนังหัว</b> จับปลายหูพับไปทางผนังหัว (ผนังที่มีแถบปิดปลาย) ให้แนบด้านนอก <b style="color:#c06a1a">B</b> อยู่ชั้นใน <b style="color:#2f6f9f">A</b> อยู่ชั้นนอก มุมด้านในปิดสนิท ไม่มีรู',
-    '<b>④ แถบปิดปลายลงทับ</b> ตอนปิดห่อ แถบปิดปลาย (สีม่วง มาจากหลังคา) พับลงมาทับหู หูจะถูกล็อกไว้ไม่ให้เด้งออก',
+    '<b>② ยกผนังซ้ายกับผนังหัวขึ้นพร้อมกันนิดเดียว (~30°)</b> สี่เหลี่ยมมุมถูกดึงขึ้นตาม ปลายมุมยกขึ้นเล็กน้อย <b>เส้นทแยงยุบลงเป็นร่อง</b> (พับหุบ) A กับ B เอียงเข้าหากันเหมือนหนังสือที่เริ่มปิด',
+    '<b>③ ยกต่อถึงครึ่งทาง (~60°)</b> ปลายมุมลอยสูงขึ้นและเข้ามาใกล้มุมกล่อง ด้านหน้า (ด้านโดนอาหาร) ของ A กับ B หันเข้าหากันมากขึ้น <span class="tip">ถ้ามุมไม่ยอมหุบ ใช้นิ้วดันกลางเส้นทแยงจากด้านนอกเข้าไปเบา ๆ</span>',
+    '<b>④ ผนังตั้งตรง 90°</b> A กับ B ประกบกันสนิท กลายเป็น "หู" สามเหลี่ยมยื่นออกนอกมุม เฉียง 45° ระหว่างผนังทั้งสอง (หมุนภาพดูได้ ตอนนี้เห็นด้าน B)',
+    '<b>⑤ พับหูแนบผนังหัว</b> จับปลายหูพับไปทางผนังหัว (ผนังที่มีแถบปิดปลาย) ให้แนบด้านนอก <b style="color:#c06a1a">B</b> อยู่ชั้นใน <b style="color:#2f6f9f">A</b> อยู่ชั้นนอก มุมด้านในปิดสนิท ไม่มีรู',
+    '<b>⑥ แถบปิดปลายลงทับ</b> ตอนปิดห่อ แถบปิดปลาย (สีม่วง มาจากหลังคา) พับลงมาทับหู หูจะถูกล็อกไว้ไม่ให้เด้งออก',
   ];
   let t = 0, tgt = 0, playing = false, hold = 0;
   const btns = [...document.querySelectorAll('#cbar [data-i]')], playBtn = document.getElementById('cplay');
   function go(i) { tgt = STOP[i]; cap.innerHTML = CAPS[i]; btns.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); }
-  btns.forEach((b) => b.onclick = () => { playing = false; playBtn.setAttribute('aria-pressed', false); const i = +b.dataset.i; if (STOP[i] < t) t = Math.max(STOP[i], i > 0 ? STOP[i - 1] : 0); go(i); });
-  playBtn.onclick = () => { playing = !playing; playBtn.setAttribute('aria-pressed', playing); if (playing) { t = 0; go(0); hold = 1; } };
+  let userMoved = false; ctl.addEventListener('start', () => { userMoved = true; });
+  const slider = document.getElementById('cslider');
+  btns.forEach((b) => b.onclick = () => { playing = false; userMoved = false; playBtn.setAttribute('aria-pressed', false); const i = +b.dataset.i; if (STOP[i] < t) t = Math.max(STOP[i], i > 0 ? STOP[i - 1] : 0); go(i); });
+  playBtn.onclick = () => { playing = !playing; userMoved = false; playBtn.setAttribute('aria-pressed', playing); if (playing) { t = 0; go(0); hold = 1; } };
+  slider.oninput = () => { playing = false; playBtn.setAttribute('aria-pressed', false); t = tgt = +slider.value; let i = 0; for (let j = 0; j < STOP.length; j++) if (t >= STOP[j] - 0.02) i = j; cap.innerHTML = CAPS[i]; btns.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); };
   function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   new ResizeObserver(size).observe(host); size();
   go(0); pose(0);
   let last = performance.now(), shown = -1;
   (function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (playing && t === tgt) { hold -= dt; if (hold <= 0) { const i = STOP.indexOf(tgt); if (i < 3) { go(i + 1); hold = 1.6; } else { playing = false; playBtn.setAttribute('aria-pressed', false); } } }
-    const sp = 0.45 * dt; t = t < tgt ? Math.min(tgt, t + sp) : Math.max(tgt, t - sp * 3);
-    if (t !== shown) { pose(t); shown = t; }
+    if (playing && t === tgt) { hold -= dt; if (hold <= 0) { const i = STOP.indexOf(tgt); if (i < STOP.length - 1) { go(i + 1); hold = 1.6; } else { playing = false; playBtn.setAttribute('aria-pressed', false); } } }
+    const sp = (t < 1 ? 0.22 : 0.45) * dt; t = t < tgt ? Math.min(tgt, t + sp) : Math.max(tgt, t - sp * 3);
+    if (t !== shown) { pose(t); shown = t; if (document.activeElement !== slider) slider.value = t; }
+    if (!userMoved) { const side = Math.min(1, Math.max(0, (t - 0.75) / 0.25));
+      const P0 = new THREE.Vector3(-28, 30, -25), P1 = new THREE.Vector3(-34, 25, 12), T0 = new THREE.Vector3(1, 4, 2), T1 = new THREE.Vector3(-2, 5, 4);
+      cam.position.lerp(P0.lerp(P1, side), Math.min(1, dt * 2.5)); ctl.target.lerp(T0.lerp(T1, side), Math.min(1, dt * 2.5)); }
     ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
   })(last);
   window.__corner = { go, set t(v) { t = v; tgt = v; }, cam, ctl };
