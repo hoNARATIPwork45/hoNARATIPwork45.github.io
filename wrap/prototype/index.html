@@ -5,26 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ทำต้นแบบ Wrap Cover จากกระดาษลัง</title>
 <style>
-:root{--ink:#24211c;--dim:#6b655a;--paper:#f6f1e7;--kraft:#d9b98a;--kraft2:#c9a473;--cut:#c0392b;--fold:#2f6f9f;--line:#e4dccd;--card:#fffdf8;--green:#3f6b57}
+:root{--ink:#24211c;--dim:#6b655a;--paper:#f6f1e7;--cut:#c0392b;--fold:#2f6f9f;--mtn:#d9822b;--line:#e4dccd;--card:#fffdf8;--green:#3f6b57}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 "Sarabun","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif}
 main{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
 h1{font-size:30px;line-height:1.25;margin:0 0 6px}
-h2{font-size:21px;margin:38px 0 10px;padding-top:6px;border-top:1px solid var(--line)}
-h3{font-size:17px;margin:18px 0 6px}
-.lead{color:var(--dim);margin:0 0 18px;max-width:760px}
+h2{font-size:22px;margin:40px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+.lead{color:var(--dim);margin:0 0 16px;max-width:780px}
 .stats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 4px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
 .stat b{display:block;font-size:19px}.stat span{color:var(--dim);font-size:13px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0;font-size:14px}
-.legend i{display:inline-block;width:26px;height:0;vertical-align:middle;margin-right:6px;border-top:2px solid}
-.legend .c{border-color:var(--cut)}.legend .f{border-top:2px dashed var(--fold)}.legend .f2{border-top:1px dashed var(--fold);opacity:.7}
-.legend .o{border-top:2px dashed #d9822b}
-.legend .b{border:0;height:12px;background:#fff;outline:1px solid #b9b1a2}.legend .m{border:0;height:10px;background:#555}
-.legend .v{border:0;height:12px;width:12px;background:repeating-linear-gradient(45deg,#7a8f86 0 2px,transparent 2px 4px);outline:1px solid var(--cut)}
-.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
-.sheet svg{display:block;width:100%;min-width:680px;height:auto}
-.sheet svg#zoom{min-width:0}
+.legend i{display:inline-block;width:26px;height:0;vertical-align:middle;margin-right:6px;border-top:3px solid}
+.legend .c{border-color:var(--cut)}.legend .f{border-top:3px dashed var(--fold)}.legend .o{border-top:3px dashed var(--mtn)}.legend .l{border-top:2px dotted var(--fold)}
+.legend .m{border:0;height:10px;background:#555}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.card svg{display:block;width:100%;height:auto}
+.box{border-radius:10px;padding:10px 14px}
+.ok{background:#eef5ef;border:1px solid #bcd6c3}.warn{background:#fff4e5;border:1px solid #f0d3a8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.draw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px}
+.draw svg{display:block;width:100%;height:auto}
+.num{display:inline-block;flex:none;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;text-align:center;line-height:30px;margin-right:8px}
+.draw h3{margin:0 0 6px;font-size:18px;display:flex;align-items:center}
+.draw p{margin:0 0 6px}
+.big{font-size:20px;font-weight:700;color:var(--fold)}
+.tip{color:var(--dim);font-size:14px}
+@media(max-width:720px){.two,.draw{grid-template-columns:1fr}}
 table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:15px}
 th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{background:#efe7d8;font-size:14px}
@@ -33,12 +40,8 @@ ol.steps{padding-left:0;list-style:none;counter-reset:s;margin:0}
 ol.steps>li{counter-increment:s;position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px 10px 52px;margin:0 0 10px}
 ol.steps>li::before{content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;text-align:center;line-height:28px}
 ol.steps b{display:block}
-.warn{background:#fff4e5;border:1px solid #f0d3a8;border-radius:10px;padding:10px 14px;margin:12px 0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:720px){.two{grid-template-columns:1fr}}
 .btn{display:inline-block;background:var(--green);color:#fff;border:0;border-radius:8px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
 .mini-wrap{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
-code{background:#efe7d8;padding:0 4px;border-radius:4px}
 @media print{
   body{background:#fff}
   body *{visibility:hidden}
@@ -51,10 +54,10 @@ code{background:#efe7d8;padding:0 4px;border-radius:4px}
 <body>
 <main>
 <h1>ทำต้นแบบ Wrap Cover ฝาชีห่อ จากกระดาษลัง</h1>
-<p class="lead">แบบตัดขนาดจริงจากโมเดล 3D ทุกเส้นวัดจาก<b>ขอบซ้าย</b>และ<b>ขอบบน</b>ของแผ่น หน่วยเป็นเซนติเมตร วาดด้วยไม้บรรทัดบนกระดาษลังได้เลย ถ้าอยากลองพับก่อน ให้พิมพ์แบบย่อ 1:4 ด้านล่างลงกระดาษ A4 แล้วพับเล่นก่อนลงมือตัดตัวจริง</p>
+<p class="lead">ไม่ต้องจำตัวเลขเยอะ วาดทีละขั้น แต่ละขั้นวัดแค่ 1–2 ระยะ<b>จากเส้นที่วาดไว้แล้ว</b> ตัวเลขปัดให้กลมเป็น .0 หรือ .5 เกือบทั้งหมด (ต่างจากโมเดล 3D ไม่เกิน 2 มม. ใช้กับกระดาษลังได้สบาย) ทั้งแผ่นเหมือนกันซ้ายขวาและบนล่าง วาดด้านเดียวแล้วทำอีกด้านแบบกระจก</p>
 
 <div class="stats">
-  <div class="stat"><b>92 × 55.4</b><span>ขนาดแผ่นที่ต้องตัด (ซม.)</span></div>
+  <div class="stat"><b>92 × 55 ซม.</b><span>ขนาดแผ่นที่ต้องตัด</span></div>
   <div class="stat"><b>~35 × 36 × 12</b><span>ขนาดตอนห่อเสร็จ (ซม.)</span></div>
   <div class="stat"><b>26 × 28</b><span>ชั้นลอย (ชิ้นแยก)</span></div>
   <div class="stat"><b>2–3 ชม.</b><span>เวลาทำโดยประมาณ</span></div>
@@ -62,52 +65,35 @@ code{background:#efe7d8;padding:0 4px;border-radius:4px}
 
 <h2>ทำได้จริงไหม</h2>
 <div class="two">
-<div class="warn" style="background:#eef5ef;border-color:#bcd6c3;margin:0"><b>ทำได้</b> หลักการเหมือนถาดกระดาษพับมุม + ห่อของขวัญ คือแผ่นเดียว ไม่ต้องตัดแยกชิ้น ตัดแค่ร่อง 4 เส้นที่มุม ส่วนที่เหลือเป็นรอยพับทั้งหมด ตัวเลขทุกเส้นมาจากโมเดล 3D ที่พับเสร็จจริง</div>
-<div class="warn" style="margin:0"><b>จุดยากมีจุดเดียว: มุมทั้ง 4</b> ผนังป่องออกตรงกลาง มุมจึงต้องพับเป็น "หู" แล้วแนบผนังหัวท้าย ดูภาพขยายมุมด้านล่างก่อนลงมือ และแนะนำให้พับแบบย่อ 1:4 เล่นก่อน 1 รอบ</div>
+<div class="box ok"><b>ทำได้</b> หลักการเหมือนถาดกระดาษพับมุม + ห่อของขวัญ เป็นแผ่นเดียว ตัดแค่ร่องสั้น 4 เส้นที่มุม ส่วนที่เหลือเป็นรอยพับทั้งหมด ตัวเลขทุกเส้นมาจากโมเดล 3D ที่พับเสร็จจริง</div>
+<div class="box warn"><b>จุดยากมีจุดเดียว: มุมทั้ง 4</b> ผนังป่องออกตรงกลาง มุมจึงต้องพับเป็น "หู" แล้วแนบผนังหัวท้าย แนะนำให้พิมพ์แบบย่อ 1:4 (ท้ายหน้า) พับเล่นก่อน 1 รอบ</div>
 </div>
 
-<h2>แบ่งแผ่นเป็นโซน</h2>
-<p class="lead" style="margin-bottom:8px">แผ่นเดียวแบ่งเป็น 5 ส่วน: <b style="background:#efe2c8;padding:0 4px">พื้น</b> ตรงกลางวางของ · <b style="background:#e2c79b;padding:0 4px">ผนัง</b> 4 ด้านยกขึ้นล้อมของ · <b style="background:#cfe0d4;padding:0 4px">หลังคา</b> ซ้ายขวาพับลงมาปิดด้านบน · <b style="background:#d8d3ea;padding:0 4px">แถบปิดปลาย</b> 4 แถบพับลงปิดผนังหัวท้าย · <b style="background:#f3cfc4;padding:0 4px">มุม</b> 4 มุมพับเป็นหู</p>
-
-<h2>แบบแผ่นหลัก (มองจากด้านหน้า ด้านที่โดนอาหาร)</h2>
+<h2>หน้าตาแผ่นที่จะได้</h2>
+<p class="lead" style="margin-bottom:6px">แผ่นเดียวแบ่งเป็น 5 ส่วน: <b style="background:#efe2c8;padding:0 4px">พื้น</b> วางของ · <b style="background:#e2c79b;padding:0 4px">ผนัง</b> 4 ด้านยกขึ้น · <b style="background:#cfe0d4;padding:0 4px">หลังคา</b> ซ้ายขวาพับลงปิด · <b style="background:#d8d3ea;padding:0 4px">แถบปิดปลาย</b> 4 แถบพับลงปิดหัวท้าย · <b style="background:#f3cfc4;padding:0 4px">มุม</b> 4 มุมพับเป็นหู</p>
 <div class="legend">
   <span><i class="c"></i>ตัดขาด</span>
   <span><i class="f"></i>พับหุบ: กรีด<b>ด้านหน้า</b></span>
-  <span><i class="o"></i>พับนูน: กรีด<b>ด้านหลัง</b> (มีแค่ 4 เส้นที่มุม)</span>
-  <span><i class="f2"></i>กรีดเบา ๆ ให้งอตามเอง</span>
-  <span><i class="v"></i>เจาะช่องระบาย 3×3</span>
-  <span><i class="m"></i>แม่เหล็ก / เหล็ก</span>
+  <span><i class="o"></i>พับนูน: กรีด<b>ด้านหลัง</b></span>
+  <span><i class="l"></i>กรีดเบา ๆ</span>
+  <span><i class="m"></i>แม่เหล็ก</span>
 </div>
-<div class="sheet"><svg id="full"></svg></div>
-<p style="color:var(--dim);font-size:14px;margin:8px 0 0">ตัวเลขด้านบน = ระยะจากขอบซ้าย, ตัวเลขด้านซ้าย = ระยะจากขอบบน · กรอบเส้นประสีเทา = ของที่ติด<b>ด้านหลัง</b>แผ่น (วัดระยะจากขอบซ้ายเดียวกันตอนมองด้านหน้า แล้วพลิกไปติด) · เขียงในตัวไม่ต้องทำในต้นแบบกระดาษ</p>
+<div class="card" style="overflow-x:auto"><svg id="full" style="min-width:640px"></svg></div>
 
-<h2>ภาพขยายมุม (มุมซ้ายบน อีก 3 มุมเหมือนกันแบบกระจก)</h2>
+<h2>วาดทีละขั้น (9 ขั้น)</h2>
+<p class="lead">เส้น<b>สีเข้ม</b>ในแต่ละภาพคือเส้นที่ต้องวาดในขั้นนั้น เส้นจาง ๆ คือที่วาดไปแล้ว ป้ายตัวเลขสีดำคือระยะที่ต้องวัด ใช้ดินสอวาดบน<b>ด้านหน้า</b> (ด้านที่จะโดนอาหาร)</p>
+<div id="steps"></div>
+
+<h2>พับมุม (ดูก่อนพับจริง)</h2>
 <div class="two">
-<div class="sheet"><svg id="zoom"></svg></div>
+<div class="card"><svg id="zoom"></svg></div>
 <ol class="steps" style="margin:0">
 <li><b>ยกผนังขึ้น</b>ยกผนังซ้าย (ติดหลังคา) และผนังหัว (ติดแถบปิด) ขึ้น สี่เหลี่ยมมุมจะถูกดึงขึ้นตาม</li>
-<li><b>พับเส้นทแยง (ฟ้า)</b>ให้ด้านหน้าของสามเหลี่ยม A กับ B ประกบกัน มุมจะกลายเป็น "หู" สามเหลี่ยมยื่นออกนอกกล่อง</li>
+<li><b>พับเส้นทแยง</b>ให้ด้านหน้าของสามเหลี่ยม A กับ B ประกบกัน มุมจะกลายเป็น "หู" ยื่นออกนอกกล่อง</li>
 <li><b>พับหูแนบผนังหัว</b>A พับตามเส้นฟ้าหักมุม B พับตามเส้นส้ม (นูน) หูจะแนบผนังหัวด้านนอก</li>
-<li><b>ปิดทับ</b>พับหลังคาลง แล้วพับแถบปิดปลายลงทับหู แม่เหล็กกลมล็อกไว้ หูจะไม่โผล่ให้เห็น</li>
+<li><b>ปิดทับ</b>พับหลังคาลง แล้วพับแถบปิดปลายลงทับหู แม่เหล็กล็อกไว้ หูจะไม่โผล่ให้เห็น</li>
 </ol>
 </div>
-
-<h2>รายการเส้นทั้งหมด</h2>
-<table>
-<thead><tr><th>เส้น</th><th>ตำแหน่ง (ซม.)</th><th>ทำอะไร</th></tr></thead>
-<tbody>
-<tr><td><b style="color:var(--cut)">ขอบแผ่น</b></td><td>92 × 55.4</td><td>ตัดขาด</td></tr>
-<tr><td><b style="color:var(--cut)">ร่องตัด 4 เส้น</b></td><td>แนวตั้งที่ 18.3 และ 73.7 จากซ้าย<br>ช่วงบน 0–12.7 และช่วงล่าง 42.7–55.4 จากบน</td><td>ตัดขาด แยกแถบปิดปลายออกจากมุม</td></tr>
-<tr><td><b style="color:var(--fold)">ขอบพื้น</b></td><td>แนวตั้ง 31 และ 61 (ช่วง 12.7–42.7)<br>แนวนอน 12.7 และ 42.7 (ช่วง 31–61)</td><td>พื้น 30×30 ตรงกลาง พับผนังขึ้น</td></tr>
-<tr><td><b style="color:var(--fold)">กลางผนัง</b></td><td>แนวตั้ง 24.5 และ 67.5 (ช่วง 12.7–42.7)<br>แนวนอน 6.2 และ 49.2 (ช่วง 31–61)</td><td>หักให้ผนังป่องออกตรงกลาง</td></tr>
-<tr><td><b style="color:var(--fold)">บานพับหลังคา</b></td><td>แนวตั้ง 18.3 และ 73.7 (ช่วง 12.7–42.7)</td><td>พับหลังคาลงมาปิด</td></tr>
-<tr><td><b style="color:var(--fold)">บานพับแถบปิดปลาย</b></td><td>แนวนอน 12.7 และ 42.7 (ช่วง 0–18.3 และ 73.7–92)</td><td>พับแถบลงปิดผนังด้านสั้น</td></tr>
-<tr><td><b style="color:var(--fold)">ทแยงมุม 4 มุม</b></td><td>จาก (31, 12.7) ไป (18.3, 0) และอีก 3 มุมแบบกระจก</td><td>พับมุมเป็นหูสามเหลี่ยม</td></tr>
-<tr><td><b style="color:var(--fold)">หักมุมฝั่งผนังซ้าย/ขวา</b></td><td>เส้นหักจาก (31, 12.7) → (24.5, 10) → (18.3, 12.6) และอีก 3 มุมแบบกระจก</td><td>มุมของผนังที่ป่อง ฝั่ง A</td></tr>
-<tr><td><b style="color:#d9822b">หักมุมฝั่งผนังหัว/ท้าย (นูน)</b></td><td>เส้นหักจาก (31, 12.7) → (28.2, 6.2) → (30.9, 0) และอีก 3 มุมแบบกระจก</td><td>กรีดด้านหลัง พับหูแนบผนังหัว</td></tr>
-<tr><td><b>ช่องระบาย 4 ช่อง</b></td><td>จุดกึ่งกลางที่ (14.8, 17.2) (77.2, 17.2) (14.8, 38.2) (77.2, 38.2) ขนาด 3×3</td><td>เจาะทะลุ ปิดตาข่ายด้านหลัง</td></tr>
-</tbody>
-</table>
 
 <h2>ของที่ต้องเตรียม</h2>
 <div class="two">
@@ -117,53 +103,50 @@ code{background:#efe7d8;padding:0 4px;border-radius:4px}
 <tr><td>กระดาษลังลอนเดียว (หนา ~3 มม.) อย่างน้อย 93 × 56 ซม. + เศษอีก 26 × 28</td><td>แผ่นหลัก + ชั้นลอย</td></tr>
 <tr><td>มุ้งลวดหรือผ้ามุ้ง 4 ชิ้น 5×5</td><td>ปิดช่องระบาย</td></tr>
 <tr><td>แม่เหล็กยางแบบมีกาว ยาว 30 ซม. 2 เส้น</td><td>รอยต่อหลังคา</td></tr>
-<tr><td>แม่เหล็กกลม (นีโอดิเมียม) Ø10 มม. 4 เม็ด + แหวนรองน็อตเหล็ก Ø12 มม. 4 อัน</td><td>ล็อกแถบปิดปลาย</td></tr>
+<tr><td>แม่เหล็กกลม Ø10 มม. 4 เม็ด + แหวนรองน็อตเหล็ก Ø12 มม. 4 อัน</td><td>ล็อกแถบปิดปลาย</td></tr>
 <tr><td>แผ่นเคลือบใส / เทปใสกว้าง (ไม่บังคับ)</td><td>กันน้ำด้านหน้า</td></tr>
 </tbody>
 </table>
 <table>
 <thead><tr><th>เครื่องมือ</th><th>ใช้ทำ</th></tr></thead>
 <tbody>
+<tr><td>ตลับเมตร + ไม้บรรทัดเหล็กยาว 60 ซม. + ฉาก</td><td>วัดและวาดเส้นให้ตรง</td></tr>
 <tr><td>คัตเตอร์ + แผ่นรองตัด</td><td>ตัดขอบ ร่อง ช่องระบาย</td></tr>
-<tr><td>ไม้บรรทัดเหล็กยาว 60 ซม. ขึ้นไป + ฉาก</td><td>วาดเส้นให้ตรง</td></tr>
 <tr><td>ปากกาหมดหมึก หรือด้ามช้อน</td><td>กรีดรอยพับ (ไม่ตัดขาด)</td></tr>
-<tr><td>ปืนกาวร้อน / กาวสองหน้า</td><td>ติดแม่เหล็ก ตาข่าย เขียง</td></tr>
+<tr><td>ปืนกาวร้อน / กาวสองหน้า</td><td>ติดแม่เหล็ก ตาข่าย</td></tr>
 <tr><td>ดินสอ + ยางลบ</td><td>วาดแบบ</td></tr>
 </tbody>
 </table>
 </div>
 
-<h2>ขั้นตอนทำ</h2>
+<h2>วาดเสร็จแล้ว ทำต่อ</h2>
 <ol class="steps">
-<li><b>เลือกทิศลอนกระดาษ</b>วางแผ่นให้ลอน (ร่องในกระดาษ) วิ่งตามด้านสั้น 55 ซม. เส้นพับแนวตั้งที่มีมากที่สุดจะพับตามลอน พับง่ายและคม ถ้าไม่มีแผ่นใหญ่พอ ต่อ 2 แผ่นตรงเส้นกึ่งกลาง 46 ซม. (อยู่กลางพื้นพอดี) ติดเทปทั้งสองด้าน</li>
-<li><b>วาดเส้นทั้งหมดด้วยดินสอ</b>ใช้ตัวเลขในตาราง วัดจากขอบซ้ายและขอบบนเสมอ เขียนคำว่า "หน้า" ไว้ที่ด้านที่จะโดนอาหาร</li>
-<li><b>ตัดขาด</b>ตัดขอบแผ่น ตัดร่อง 4 เส้นที่มุม (เส้นแดงสั้น) และเจาะช่องระบาย 3×3 ซม. 4 ช่อง</li>
-<li><b>กรีดรอยพับ</b>เส้นฟ้ากรีดบน<b>ด้านหน้า</b> เส้นส้ม 4 เส้นที่มุมพลิกไปกรีดบน<b>ด้านหลัง</b> ใช้ปากกาหมดหมึกกดแรง ๆ ตามไม้บรรทัด ห้ามใช้คัตเตอร์ เส้นประบางในมุมกรีดเบา ๆ พอ</li>
-<li><b>ติดตาข่ายช่องระบาย</b>ตัดมุ้งลวด 5×5 ซม. ติดกาวรอบช่องจากด้านหลัง</li>
-<li><b>ติดแม่เหล็กรอยต่อหลังคา</b>แม่เหล็กยางเส้นแรกติดด้านหน้า ตรง 90.3–91.6 จากซ้าย ช่วง 12.7–42.7 จากบน เส้นที่สองติด<b>ด้านหลัง</b>ตรง 4.4–6.3 จากซ้าย (ช่วงเดียวกัน) ก่อนติดจริงให้ลองห่อแล้วดูว่าขอบหลังคาขวาตกตรงไหน ขยับตามนั้น และลองแนบสองเส้นให้ดูดกันก่อน แล้วค่อยติดด้านที่ดูดกัน</li>
-<li><b>ติดล็อกปลายห่อ</b>แม่เหล็กกลม 4 เม็ดติดด้านหน้าบนแถบปิดปลาย ที่ (10.2, 1.2) (81.8, 1.2) (10.2, 54.2) (81.8, 54.2) แหวนเหล็ก 4 อันติด<b>ด้านหลัง</b>ที่ผนังด้านสั้น (39, 11.4) (53, 11.4) (39, 44) (53, 44) ปิดเทปทับแม่เหล็กอีกชั้นกันหลุด</li>
-<li><b>ทำชั้นลอย</b>ตัดกระดาษลัง 26 × 28 กรีดเส้นที่ 5.5 และ 20.5 ซม. จากขอบ (ตามแนวยาว 28) <b>กรีดด้านล่าง</b> แล้วพับขาลงทั้งสองข้าง ได้ชั้นกว้าง 15 สูง 5.5 ติดเศษกระดาษลังเป็นครีบใต้ชั้นตามแนวยาว 1–2 เส้น ช่วยไม่ให้ยุบ</li>
-<li><b>ทดลองห่อ</b>วางหม้อ/จานบนพื้น 30×30 → ยกผนัง 4 ด้านขึ้น หักเส้นกลางผนังให้ป่องออก → พับ 4 มุมเป็นหูแนบผนังหัวท้าย (ตามภาพขยายมุม) → พับหลังคาซ้ายลง → พับหลังคาขวาทับ แม่เหล็กดูดกัน → พับแถบปิดปลายลงทับหู แม่เหล็กกลมล็อกกับแหวนเหล็ก</li>
+<li><b>ตัด</b>ตัดตามเส้นแดงเท่านั้น: กรอบนอก ร่องสั้น 4 เส้น และช่องระบาย 4 ช่อง</li>
+<li><b>กรีดรอยพับ</b>เส้นฟ้ากรีดด้านหน้า เส้นส้ม 4 เส้นพลิกไปกรีดด้านหลัง ใช้ปากกาหมดหมึกกดแรง ๆ ตามไม้บรรทัด ห้ามใช้คัตเตอร์ เส้นจุดในมุมกรีดเบา ๆ</li>
+<li><b>ติดตาข่าย</b>ติดมุ้งลวด 5×5 ปิดช่องระบายจากด้านหลัง</li>
+<li><b>ติดแม่เหล็ก</b>ตามขั้นที่ 9 ก่อนติดแถบเหล็กด้านหลัง ลองห่อดูว่าขอบหลังคาขวาตกตรงไหนแล้วขยับตาม</li>
+<li><b>ทำชั้นลอย</b>ตัดกระดาษลัง 26 × 28 กรีด<b>ด้านล่าง</b>ห่างขอบยาวทั้งสองข้าง 5.5 ซม. พับขาลง ได้ชั้นกว้าง 15 สูง 5.5 ติดเศษกระดาษเป็นครีบใต้ชั้น 1–2 เส้นกันยุบ</li>
+<li><b>ลองห่อ</b>วางหม้อ/จานบนพื้น → ยกผนัง 4 ด้าน ดันเส้นกลางผนังออกให้ป่อง → พับ 4 มุมเป็นหูแนบผนังหัวท้าย → พับหลังคาซ้ายลง → หลังคาขวาทับ แม่เหล็กดูดกัน → พับแถบปิดปลายลงทับหู</li>
 </ol>
 
-<h2>ข้อควรรู้เมื่อใช้กระดาษลัง</h2>
-<div class="warn"><b>กระดาษลังไม่ใช่วัสดุจริงของสินค้า</b> ใช้เพื่อดูรูปทรง การพับ และขนาดเท่านั้น อย่าวางอาหารโดยตรงบนกระดาษ ให้ใส่อาหารในหม้อหรือจานเสมอ ถ้าจะโชว์กับอาหารจริงให้เคลือบด้านหน้าด้วยแผ่นเคลือบใสหรือเทปใสก่อน</div>
+<h2>ข้อควรรู้</h2>
+<div class="box warn" style="margin-bottom:10px"><b>กระดาษลังไม่ใช่วัสดุจริงของสินค้า</b> ใช้ดูรูปทรง การพับ และขนาดเท่านั้น อย่าวางอาหารบนกระดาษโดยตรง ใส่ในหม้อหรือจานเสมอ</div>
 <table>
 <thead><tr><th>ปัญหาที่น่าจะเจอ</th><th>วิธีแก้</th></tr></thead>
 <tbody>
-<tr><td>มุมพับหนาเทอะทะ เพราะกระดาษลังหนา 3 มม. ซ้อนกันหลายชั้น</td><td>ลอกผิวกระดาษด้านหลังของสามเหลี่ยมมุมออกหนึ่งชั้น หรือใช้กระดาษลังลอน E (บาง ~1.5 มม.) ถ้าหาได้</td></tr>
-<tr><td>พับคราวเดียวแล้วรอยพับฉีก</td><td>กรีดให้ลึกพอ และพับช้า ๆ ตามไม้บรรทัด เส้นที่ขวางลอนจะฉีกง่ายกว่า ให้กดกรีดสองรอบ</td></tr>
-<tr><td>ผนังไม่ป่องตามแบบ ยุบเข้าไป</td><td>ดันเส้นกลางผนังออกด้านนอกก่อนปิดหลังคา กระดาษลังจะค้างรูปเองเมื่อหลังคาปิดแล้ว</td></tr>
-<tr><td>แม่เหล็กยางดูดไม่แน่น</td><td>แม่เหล็กยางสองเส้นต้องหันขั้วถูกด้าน ถ้ายังไม่พอ ให้เปลี่ยนเส้นด้านหลังเป็นแผ่นเหล็กบาง / เทปเหล็ก</td></tr>
-<tr><td>พับเก็บเป็นก้อน 23×28 ไม่ได้</td><td>กระดาษลังหนาเกินจะพับซ้อน 3 ทบ ต้นแบบนี้โชว์การห่อและการระบายอากาศ ส่วนการพับเก็บและเขียงในตัวให้โชว์ในโมเดล 3D</td></tr>
+<tr><td>มุมพับหนาเทอะทะ</td><td>ลอกผิวกระดาษด้านหลังของสามเหลี่ยมมุมออก 1 ชั้น หรือใช้กระดาษลังลอน E (บาง ~1.5 มม.)</td></tr>
+<tr><td>พับแล้วรอยพับฉีก</td><td>วางให้ลอนกระดาษวิ่งตามด้านสั้น 55 ซม. กรีดให้ลึก พับช้า ๆ ตามไม้บรรทัด</td></tr>
+<tr><td>ผนังไม่ป่อง ยุบเข้าไป</td><td>ดันเส้นกลางผนังออกก่อนปิดหลังคา พอหลังคาปิดแล้วจะค้างรูปเอง</td></tr>
+<tr><td>แผ่นไม่ใหญ่พอ</td><td>ต่อ 2 แผ่นตรงเส้นกลางแผ่น (46 ซม. จากซ้าย อยู่กลางพื้นพอดี) ติดเทปทั้งสองด้าน</td></tr>
+<tr><td>พับเก็บเป็นก้อน 23×28 ไม่ได้</td><td>กระดาษลังหนาเกินพับซ้อน 3 ทบ ต้นแบบนี้โชว์การห่อและระบายอากาศ ส่วนการพับเก็บและเขียงในตัวโชว์ในโมเดล 3D</td></tr>
 </tbody>
 </table>
 
 <h2>แบบย่อ 1:4 สำหรับพิมพ์ลอง</h2>
-<p class="lead" style="margin-bottom:10px">พิมพ์ลงกระดาษ A4 แนวนอน ตั้งค่า "ขนาดจริง / 100%" ห้ามเลือก "พอดีหน้า" แล้ววัดเส้นอ้างอิง 5 ซม. ให้ตรงก่อน ตัดแล้วพับด้วยกระดาษการ์ดหรือกล่องซีเรียล จะเห็นลำดับการพับก่อนทำตัวจริง</p>
+<p class="lead" style="margin-bottom:10px">พิมพ์ A4 แนวนอน ตั้งค่า "ขนาดจริง / 100%" (ห้ามเลือก "พอดีหน้า") แล้ววัดเส้นอ้างอิงให้ยาว 5 ซม. ตัดแล้วพับด้วยกระดาษการ์ดหรือกล่องซีเรียลก่อนทำตัวจริง</p>
 <p><button class="btn" onclick="print()">🖨 พิมพ์แบบย่อ 1:4</button></p>
 <div class="mini-wrap" id="printArea">
-  <div style="font:600 12px sans-serif;margin-bottom:4px">Wrap Cover แบบย่อ 1:4 · แผ่นหลัก 23 × 13.85 ซม. (หน้า 1) · ชั้นลอย 6.5 × 7 ซม. (หน้า 2) · เส้นแดง = ตัด, เส้นฟ้า = พับ</div>
+  <div style="font:600 12px sans-serif;margin-bottom:4px">Wrap Cover แบบย่อ 1:4 · แผ่นหลัก 23 × 13.75 ซม. (หน้า 1) · ชั้นลอย 6.5 × 7 ซม. (หน้า 2) · แดง = ตัด, ฟ้า = พับหุบ, ส้ม = พับนูน</div>
   <svg id="mini" xmlns="http://www.w3.org/2000/svg"></svg>
   <div style="break-before:page;page-break-before:always;font:600 12px sans-serif;margin:10px 0 4px">ชั้นลอย แบบย่อ 1:4</div>
   <svg id="mini2" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -171,99 +154,128 @@ code{background:#efe7d8;padding:0 4px;border-radius:4px}
 </main>
 
 <script>
-const W = 92, H = 55.4;
-const NS = 'http://www.w3.org/2000/svg';
-// one quadrant (top-left); mirrored to the other three
-const QF = [ // valley folds [x1,z1,x2,z2]
-  [31,12.7,31,27.7],[24.5,12.7,24.5,27.7],[18.3,12.7,18.3,27.7],   // floor edge, mid wall, roof hinge (left side)
-  [31,12.7,46,12.7],[31,6.2,46,6.2],                                 // floor edge, mid wall (top side)
-  [0,12.7,18.3,12.7],                                                // end-strip hinge
-  [31,12.7,18.3,0]                                                   // corner diagonal
+const W = 92, H = 55, NS = 'http://www.w3.org/2000/svg';
+const COL = { cut: '#c0392b', fold: '#2f6f9f', mtn: '#d9822b', light: '#2f6f9f' };
+const mir = (s, mx, mz) => s.map((v, i) => i % 2 === 0 ? (mx ? W - v : v) : (mz ? H - v : v));
+const four = (s) => { const o = [], seen = new Set(); for (const mx of [0, 1]) for (const mz of [0, 1]) { const m = mir(s, mx, mz), k = m.map((v) => v.toFixed(2)).join(); if (!seen.has(k)) { seen.add(k); o.push(m); } } return o; };
+const L = (t, ...segs) => segs.flatMap((s) => four(s)).map((s) => ({ s, t }));
+const rectLines = (x0, z0, x1, z1) => [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]];
+
+// drawing steps; all numbers in cm (rounded from the 3D model)
+const STEPS = [
+  { title: 'ตีกรอบแผ่น', html: '<p class="big">92 × 55 ซม.</p><p>วาดสี่เหลี่ยมใหญ่ ใช้ฉากให้มุมตั้งฉาก นี่คือเส้นตัดขอบ</p>',
+    lines: rectLines(0, 0, W, H).map((s) => ({ s, t: 'cut' })), dims: [[0, -2.2, W, -2.2, '92'], [-2.6, 0, -2.6, H, '55']] },
+  { title: 'พื้น 30 × 30 ตรงกลาง', html: '<p>วัดจาก<b>ขอบซ้าย</b>เข้าไป <span class="big">31</span> และจาก<b>ขอบบน</b>ลงมา <span class="big">12.5</span> ได้มุมซ้ายบนของพื้น แล้ววาดสี่เหลี่ยม <span class="big">30 × 30</span></p><p class="tip">เช็ก: ขอบขวาของพื้นต้องห่างขอบขวาแผ่น 31 เท่ากัน และขอบล่างห่างขอบล่างแผ่น 12.5</p>',
+    lines: rectLines(31, 12.5, 61, 42.5).map((s) => ({ s, t: 'fold' })), dims: [[0, 27.5, 31, 27.5, '31'], [46, 0, 46, 12.5, '12.5'], [31, 46, 61, 46, '30']] },
+  { title: 'เส้นกลางผนัง', html: '<p>วาดสี่เหลี่ยมใหญ่ครอบพื้น ห่างออกไปทุกด้าน <span class="big">6.5</span></p><p class="tip">ได้สี่เหลี่ยม 43 × 43 เส้นนี้ทำให้ผนังป่องตรงกลาง ช่วงที่เข้าไปในมุม (เส้นจุด) กรีดเบา ๆ</p>',
+    lines: [...L('fold', [24.5, 12.5, 24.5, 27.5], [31, 6, 46, 6]), ...L('light', [24.5, 6, 24.5, 12.5], [24.5, 6, 31, 6])], dims: [[24.5, 27.5, 31, 27.5, '6.5'], [46, 6, 46, 12.5, '6.5']] },
+  { title: 'เส้นหลังคา + ร่องตัด', html: '<p>ห่างจากเส้นกลางผนังออกไปอีก <span class="big">6</span> วาดเส้นตั้งยาวจากขอบบนถึงขอบล่าง ทั้งซ้ายและขวา</p><p>ช่วงกลาง (ระดับเดียวกับพื้น) = <b style="color:#2f6f9f">พับ</b> · ช่วงบนและล่าง = <b style="color:#c0392b">ตัดขาด</b></p>',
+    lines: [...L('fold', [18.5, 12.5, 18.5, 27.5]), ...L('cut', [18.5, 0, 18.5, 12.5])], dims: [[18.5, 27.5, 24.5, 27.5, '6']] },
+  { title: 'บานพับแถบปิดปลาย', html: '<p>ลากเส้นแนวนอนต่อจาก<b>ขอบบนและขอบล่างของพื้น</b> ออกไปถึงขอบแผ่น เฉพาะช่วง<b>นอกร่องตัด</b> (ช่วงหลังคา)</p><p class="tip">ไม่ต้องวัด ช่วงระหว่างร่องตัดกับพื้นไม่ต้องลาก (เป็นมุม)</p>',
+    lines: L('fold', [0, 12.5, 18.5, 12.5]), dims: [] },
+  { title: 'เส้นทแยงมุม', html: '<p>ลากจาก<b>มุมของพื้น</b> ไปหา<b>ปลายร่องตัดที่ขอบแผ่น</b> ทำครบ 4 มุม</p><p class="tip">ไม่ต้องวัด แค่ต่อจุดสองจุด</p>',
+    lines: L('fold', [31, 12.5, 18.5, 0]), dims: [] },
+  { title: 'เส้นหักมุม A (ฟ้า)', html: '<p>บน<b>เส้นจุดแนวตั้ง</b>ในมุม (จากขั้น 3) วัดขึ้นจากระดับพื้น <span class="big">2.8</span> ทำจุด</p><p>ลาก: มุมพื้น → จุดนั้น → โคนร่องตัด ได้เส้นหักเป็นรูปตัว V แบน ๆ</p>',
+    lines: L('fold', [31, 12.5, 24.5, 9.7], [24.5, 9.7, 18.5, 12.5]), dims: [[22.6, 9.7, 22.6, 12.5, '2.8']], dots: [[24.5, 9.7]] },
+  { title: 'เส้นหักมุม B (ส้ม · กรีดหลัง)', html: '<p>บน<b>เส้นจุดแนวนอน</b>ในมุม (จากขั้น 3) วัดจากแนวขอบพื้นเข้าไปทางมุม <span class="big">2.8</span> ทำจุด</p><p>ลาก: มุมพื้น → จุดนั้น → ขอบแผ่นตรงเหนือมุมพื้นพอดี</p><p class="tip">เส้นส้มเป็นพับนูน ตอนกรีดต้องพลิกไปกรีดด้านหลัง</p>',
+    lines: L('mtn', [31, 12.5, 28.2, 6], [28.2, 6, 31, 0]), dims: [[28.2, 3.8, 31, 3.8, '2.8']], dots: [[28.2, 6]] },
+  { title: 'ช่องระบาย + จุดแม่เหล็ก', html: '<p><b>ช่องระบาย 3×3</b> (4 ช่อง บนหลังคา): มุมของช่องห่างขอบข้าง <span class="big">13.5</span> ห่างขอบบน/ล่าง <span class="big">15.5</span></p><p><b>แม่เหล็กยาง</b> ด้านหน้า ห่างขอบขวา 0.5 กว้าง 1 ยาวเท่าพื้น · <b>แถบเหล็ก</b> ด้านหลัง ห่างขอบซ้าย 4.5 กว้าง 2</p><p><b>แม่เหล็กกลม</b> บนแถบปิดปลาย ห่างขอบข้าง 10 ห่างขอบบน/ล่าง 1 · <b>แหวนเหล็ก</b> (วงประ) ด้านหลังบนผนังหัวท้าย ห่างเส้นกลางแผ่น 7 ห่างขอบพื้น 1.5</p>',
+    lines: [], dims: [[0, 13.5, 13.5, 13.5, '13.5'], [11.5, 0, 11.5, 15.5, '15.5']] },
 ];
-const QF2 = [[24.5,12.7,24.5,6.2],[31,6.2,24.5,6.2]];               // mid creases running into the corner ear
-const QC = [[18.3,0,18.3,12.7]];
-const QV = [[31,12.7,24.5,9.95],[24.5,9.95,18.3,12.6]];             // corner edge on the long-wall side (valley)
-const QM = [[31,12.7,28.25,6.2],[28.25,6.2,30.9,0]];                // corner edge on the end-wall side (mountain, score on the back)
-const ZONES = [ // [x0,z0,x1,z1,color] in one quadrant
-  [31,12.7,46,27.7,'#efe2c8'],[18.3,12.7,31,27.7,'#e2c79b'],[31,0,46,12.7,'#e2c79b'],
-  [0,12.7,18.3,27.7,'#cfe0d4'],[0,0,18.3,12.7,'#d8d3ea'],[18.3,0,31,12.7,'#f3cfc4']];                                    // slits
-const mirror = (s, mx, mz) => s.map((v, i) => i % 2 === 0 ? (mx ? W - v : v) : (mz ? H - v : v));
-const all = (Q) => { const out = []; for (const mx of [0, 1]) for (const mz of [0, 1]) for (const s of Q) out.push(mirror(s, mx, mz)); return out; };
-const uniq = (L) => { const seen = new Set(); return L.filter((s) => { const k = s.map((v) => v.toFixed(2)).join(); const k2 = [s[2], s[3], s[0], s[1]].map((v) => v.toFixed(2)).join(); if (seen.has(k) || seen.has(k2)) return false; seen.add(k); return true; }); };
 
-function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.append(e); return e; }
+function el(tag, a, p, text) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; p.append(e); return e; }
+const ZONES = [[31, 12.5, 46, 27.5, '#efe2c8'], [18.5, 12.5, 31, 27.5, '#e2c79b'], [31, 0, 46, 12.5, '#e2c79b'], [0, 12.5, 18.5, 27.5, '#cfe0d4'], [0, 0, 18.5, 12.5, '#d8d3ea'], [18.5, 0, 31, 12.5, '#f3cfc4']];
 
-function draw(svg, opt) {
-  const k = opt.k, ox = opt.ox, oy = opt.oy, sw = opt.sw;
-  const P = (x, z) => [ox + x * k, oy + z * k];
-  const line = (s, st) => { const [a, b] = P(s[0], s[1]), [c, d] = P(s[2], s[3]); el('line', { x1: a, y1: b, x2: c, y2: d, ...st }, svg); };
-  const rect = (x0, z0, x1, z1, st) => { const [a, b] = P(x0, z0), [c, d] = P(x1, z1); return el('rect', { x: a, y: b, width: c - a, height: d - b, ...st }, svg); };
+function render(svg, o) {
+  const k = o.k, ox = o.ox, oy = o.oy, sw = o.sw, P = (x, z) => [ox + x * k, oy + z * k];
+  const line = (s, st) => { const [a, b] = P(s[0], s[1]), [c, d] = P(s[2], s[3]); el('line', { x1: a, y1: b, x2: c, y2: d, 'stroke-linecap': 'round', ...st }, svg); };
+  const rect = (x0, z0, x1, z1, st) => { const [a, b] = P(x0, z0), [c, d] = P(x1, z1); el('rect', { x: a, y: b, width: c - a, height: d - b, ...st }, svg); };
   const text = (x, z, t, st) => { const [a, b] = P(x, z); el('text', { x: a, y: b, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-family': 'Sarabun,Noto Sans Thai,sans-serif', ...st }, svg, t); };
-  // sheet
-  rect(0, 0, W, H, { fill: opt.fill, stroke: 'none' });
-  if (opt.zones) for (const mx of [0, 1]) for (const mz of [0, 1]) for (const [x0, z0, x1, z1, c] of ZONES) { const a = mirror([x0, z0, x1, z1], mx, mz); rect(Math.min(a[0], a[2]), Math.min(a[1], a[3]), Math.max(a[0], a[2]), Math.max(a[1], a[3]), { fill: c, stroke: 'none' }); }
-  // folds
-  for (const s of uniq(all(QF2))) line(s, { stroke: '#2f6f9f', 'stroke-width': sw * 0.7, 'stroke-dasharray': `${0.6 * k} ${0.6 * k}`, opacity: 0.7 });
-  for (const s of uniq(all(QF).concat(all(QV)))) line(s, { stroke: '#2f6f9f', 'stroke-width': sw, 'stroke-dasharray': `${1.2 * k} ${0.8 * k}` });
-  for (const s of uniq(all(QM))) line(s, { stroke: '#d9822b', 'stroke-width': sw * 1.1, 'stroke-dasharray': `${1.2 * k} ${0.5 * k} ${0.3 * k} ${0.5 * k}` });
-  // vents
-  for (const [x, z] of [[14.8, 17.2], [77.2, 17.2], [14.8, 38.2], [77.2, 38.2]]) rect(x - 1.5, z - 1.5, x + 1.5, z + 1.5, { fill: opt.detail ? 'url(#mesh)' : 'none', stroke: '#c0392b', 'stroke-width': sw });
-  // cuts
-  rect(0, 0, W, H, { fill: 'none', stroke: '#c0392b', 'stroke-width': sw * 1.3 });
-  for (const s of uniq(all(QC))) line(s, { stroke: '#c0392b', 'stroke-width': sw * 1.3 });
-  if (!opt.detail) return;
-  // magnets
-  rect(90.3, 12.7, 91.6, 42.7, { fill: '#555', stroke: 'none' });
-  rect(4.4, 12.7, 6.3, 42.7, { fill: 'none', stroke: '#777', 'stroke-width': sw * 0.8, 'stroke-dasharray': `${0.5 * k} ${0.4 * k}` });
-  for (const [x, z] of [[10.2, 1.2], [81.8, 1.2], [10.2, 54.2], [81.8, 54.2]]) { const [a, b] = P(x, z); el('circle', { cx: a, cy: b, r: 0.5 * k, fill: '#555' }, svg); }
-  for (const [x, z] of [[39, 11.4], [53, 11.4], [39, 44], [53, 44]]) { const [a, b] = P(x, z); el('circle', { cx: a, cy: b, r: 0.6 * k, fill: 'none', stroke: '#777', 'stroke-width': sw * 0.8, 'stroke-dasharray': `${0.4 * k} ${0.3 * k}` }, svg); }
-  // panel labels
-  const L = { 'font-size': 1.7 * k, fill: '#4b4438', 'font-weight': 600 };
-  const S = { 'font-size': 1.25 * k, fill: '#6b655a' };
-  text(46, 31.5, 'พื้น 30 × 30', L); text(46, 34, 'วางหม้อ/จานตรงนี้', S);
-  text(9.2, 27.7, 'หลังคาซ้าย', L); text(82.8, 27.7, 'หลังคาขวา', L);
-  text(9.2, 6.2, 'แถบปิดปลาย', S); text(82.8, 6.2, 'แถบปิดปลาย', S); text(9.2, 49.2, 'แถบปิดปลาย', S); text(82.8, 49.2, 'แถบปิดปลาย', S);
-  text(24.7, 27.7, 'ผนังซ้าย', S); text(67.3, 27.7, 'ผนังขวา', S); text(46, 3.4, 'ผนังหัว', S); text(46, 52, 'ผนังท้าย', S);
-  
-  text(85.5, 44.3, 'แม่เหล็กยาง', S); text(5.4, 44.3, 'เหล็ก (หลัง)', S);
-  // dimension ticks
-  const D = { 'font-size': 1.2 * k, fill: '#2f6f9f' };
-  for (const x of [0, 18.3, 24.5, 31, 46, 61, 67.5, 73.7, 92]) { const [a] = P(x, 0); el('line', { x1: a, y1: oy - 1.6 * k, x2: a, y2: oy - 0.4 * k, stroke: '#2f6f9f', 'stroke-width': sw * 0.6 }, svg); text(x, -2.6, String(x), D); }
-  for (const z of [0, 6.2, 12.7, 27.7, 42.7, 49.2, 55.4]) { const [, b] = P(0, z); el('line', { x1: ox - 1.6 * k, y1: b, x2: ox - 0.4 * k, y2: b, stroke: '#2f6f9f', 'stroke-width': sw * 0.6 }, svg); const [a] = P(-3.6, z); el('text', { x: a, y: b, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 1.2 * k, fill: '#2f6f9f', 'font-family': 'sans-serif' }, svg, String(z)); }
+  const style = (t, w, faded) => {
+    if (faded) return { stroke: '#a99d88', 'stroke-width': w * 0.6, 'stroke-dasharray': t === 'cut' ? '' : `${0.8 * k} ${0.6 * k}` };
+    const d = t === 'cut' ? '' : t === 'mtn' ? `${1.2 * k} ${0.5 * k} ${0.25 * k} ${0.5 * k}` : t === 'light' ? `${0.3 * k} ${0.5 * k}` : `${1.2 * k} ${0.7 * k}`;
+    return { stroke: COL[t], 'stroke-width': w * (t === 'cut' ? 1.3 : t === 'light' ? 0.7 : 1), 'stroke-dasharray': d };
+  };
+  rect(0, 0, W, H, { fill: o.fill, stroke: 'none' });
+  if (o.zones) for (const mx of [0, 1]) for (const mz of [0, 1]) for (const [x0, z0, x1, z1, c] of ZONES) { const a = mir([x0, z0, x1, z1], mx, mz); rect(Math.min(a[0], a[2]), Math.min(a[1], a[3]), Math.max(a[0], a[2]), Math.max(a[1], a[3]), { fill: c, stroke: 'none' }); }
+  const upto = o.step == null ? STEPS.length : o.step + 1;
+  const extras = o.step == null || o.step === 8;
+  if (extras) for (const [x, z] of [[15, 17], [77, 17], [15, 38], [77, 38]]) rect(x - 1.5, z - 1.5, x + 1.5, z + 1.5, { fill: o.step === 8 ? '#f6d5cf' : 'none', stroke: COL.cut, 'stroke-width': sw * (o.step === 8 ? 1.6 : 1.2) });
+  for (let i = 0; i < upto; i++) {
+    const faded = o.step != null && i < o.step;
+    const ls = STEPS[i].lines.slice().sort((a, b) => (a.t === 'cut') - (b.t === 'cut'));
+    for (const l of ls) line(l.s, style(l.t, sw * (o.step === i ? 1.5 : 1), faded));
+  }
+  if (extras && o.mags) {
+    rect(90.5, 12.5, 91.5, 42.5, { fill: '#555' });
+    rect(4.5, 12.5, 6.5, 42.5, { fill: 'none', stroke: '#777', 'stroke-width': sw * 0.8, 'stroke-dasharray': `${0.5 * k} ${0.4 * k}` });
+    for (const [x, z] of [[10, 1], [82, 1], [10, 54], [82, 54]]) { const [a, b] = P(x, z); el('circle', { cx: a, cy: b, r: 0.55 * k, fill: '#555' }, svg); }
+    for (const [x, z] of [[39, 11], [53, 11], [39, 44], [53, 44]]) { const [a, b] = P(x, z); el('circle', { cx: a, cy: b, r: 0.6 * k, fill: 'none', stroke: '#777', 'stroke-width': sw * 0.8, 'stroke-dasharray': `${0.4 * k} ${0.3 * k}` }, svg); }
+  }
+  if (o.step != null) {
+    const st = STEPS[o.step];
+    for (const [x, z] of st.dots || []) { const [a, b] = P(x, z); el('circle', { cx: a, cy: b, r: 0.8 * k, fill: '#24211c' }, svg); }
+    for (const [x1, z1, x2, z2, t] of st.dims) {
+      const [a, b] = P(x1, z1), [c, d] = P(x2, z2);
+      el('line', { x1: a, y1: b, x2: c, y2: d, stroke: '#24211c', 'stroke-width': sw * 0.8, 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' }, svg);
+      const [tx, ty] = P((x1 + x2) / 2, (z1 + z2) / 2), lab = String(t), F = o.lab || 3.2, w = (lab.length * 0.58 + 0.7) * F * k;
+      el('rect', { x: tx - w / 2, y: ty - 0.68 * F * k, width: w, height: 1.36 * F * k, rx: 0.3 * F * k, fill: '#24211c' }, svg);
+      el('text', { x: tx, y: ty + 0.15 * k, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': F * k, 'font-weight': 700, fill: '#fff', 'font-family': 'sans-serif' }, svg, lab);
+    }
+  }
+  if (o.labels) {
+    const Lb = { 'font-size': 1.7 * k, fill: '#4b4438', 'font-weight': 600 }, S = { 'font-size': 1.25 * k, fill: '#6b655a' };
+    text(46, 26.5, 'พื้น 30 × 30', Lb); text(46, 29.5, 'วางหม้อ/จานตรงนี้', S);
+    text(9.25, 27.5, 'หลังคาซ้าย', Lb); text(82.75, 27.5, 'หลังคาขวา', Lb);
+    for (const [x, z] of [[9.25, 6.25], [82.75, 6.25], [9.25, 48.75], [82.75, 48.75]]) text(x, z, 'แถบปิดปลาย', S);
+    text(24.75, 22, 'ผนังซ้าย', S); text(67.25, 22, 'ผนังขวา', S); text(46, 3.2, 'ผนังหัว', S); text(46, 51.8, 'ผนังท้าย', S);
+    for (const [x, z] of [[22.5, 3.2], [69.5, 3.2], [22.5, 51.8], [69.5, 51.8]]) text(x, z, 'มุม', S);
+  }
+  if (o.ticks) {
+    const D = { 'font-size': 1.3 * k, fill: '#2f6f9f', 'font-weight': 600 };
+    for (const x of [0, 18.5, 24.5, 31, 46, 61, 67.5, 73.5, 92]) { const [a] = P(x, 0); el('line', { x1: a, y1: oy - 1.4 * k, x2: a, y2: oy - 0.3 * k, stroke: '#2f6f9f', 'stroke-width': sw * 0.6 }, svg); text(x, -2.4, String(x), D); }
+    for (const z of [0, 6, 12.5, 42.5, 49, 55]) { const [, b] = P(0, z); el('line', { x1: ox - 1.4 * k, y1: b, x2: ox - 0.3 * k, y2: b, stroke: '#2f6f9f', 'stroke-width': sw * 0.6 }, svg); text(-3.4, z, String(z), D); }
+  }
 }
+function arrowDefs(svg) { const m = el('marker', { id: 'ar', viewBox: '0 0 10 10', refX: 5, refY: 5, markerWidth: 4, markerHeight: 4, orient: 'auto-start-reverse' }, el('defs', {}, svg)); el('path', { d: 'M0 0L10 5L0 10z', fill: '#24211c' }, m); }
 
-// full-size view (1 unit = 1 cm in the viewBox, scaled by CSS)
-const full = document.getElementById('full'), k1 = 10;
-full.setAttribute('viewBox', `0 0 ${(W + 8) * k1} ${(H + 7) * k1}`);
-const defs = el('defs', {}, full), pat = el('pattern', { id: 'mesh', width: 6, height: 6, patternUnits: 'userSpaceOnUse' }, defs);
-el('path', { d: 'M0 6L6 0', stroke: '#7a8f86', 'stroke-width': 1.4 }, pat);
-draw(full, { k: k1, ox: 6 * k1, oy: 4.5 * k1, sw: 2.2, fill: '#d9b98a', detail: true, zones: true });
-// corner close-up: same drawing, cropped to the top-left corner
+const k = 10;
+// overview
+const full = document.getElementById('full');
+full.setAttribute('viewBox', `0 0 ${(W + 8) * k} ${(H + 6) * k}`);
+render(full, { k, ox: 6 * k, oy: 4 * k, sw: 2.2, fill: '#d9b98a', zones: true, labels: true, ticks: true, mags: true });
+// step cards
+const host = document.getElementById('steps');
+STEPS.forEach((st, i) => {
+  const box = document.createElement('div'); box.className = 'draw';
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${(W + 7) * k} ${(H + 7) * k}`);
+  arrowDefs(svg);
+  const corner = i >= 5 && i <= 7;
+  render(svg, { k, ox: 4.5 * k, oy: 4.5 * k, sw: corner ? 1.6 : 2.4, fill: '#e8d3b0', step: i, mags: true, lab: corner ? 1.6 : 3.2, zones: corner });
+  if (corner) { svg.setAttribute('viewBox', `${4.5 * k + 12 * k} ${4.5 * k - 1.5 * k} ${24 * k} ${17 * k}`); const n = el('text', { x: 4.5 * k + 34 * k, y: 4.5 * k + 15.2 * k, 'text-anchor': 'end', 'font-size': 0.75 * k, fill: '#6b655a', 'font-family': 'Sarabun,sans-serif' }, svg, 'ภาพขยายมุมซ้ายบน · ทำครบ 4 มุม'); }
+  const txt = document.createElement('div'); txt.innerHTML = `<h3><span class="num">${i + 1}</span>${st.title}</h3>${st.html}`;
+  box.append(svg, txt); host.append(box);
+});
+// corner close-up
 const zoom = document.getElementById('zoom');
-draw(zoom, { k: k1, ox: 6 * k1, oy: 4.5 * k1, sw: 2.6, fill: '#d9b98a', detail: false, zones: true });
-zoom.setAttribute('viewBox', `${6 * k1 + 13 * k1} ${4.5 * k1 - 1.5 * k1} ${22 * k1} ${17.5 * k1}`);
-const zt = (x, z, t, size, col, w) => el('text', { x: 6 * k1 + x * k1, y: 4.5 * k1 + z * k1, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': size * k1, fill: col || '#24211c', 'font-weight': w || 700, 'font-family': 'Sarabun,Noto Sans Thai,sans-serif' }, zoom, t);
-zt(21.6, 9.6, 'A', 2.2, '#2f6f9f'); zt(28.6, 3.4, 'B', 2.2, '#d9822b');
-zt(24.7, 15.6, 'ผนังซ้าย ↓', 1.1, '#4b4438', 600); zt(33.6, 6.2, 'ผนังหัว →', 1.1, '#4b4438', 600);
-zt(33.6, 14.8, 'พื้น ↘', 1.1, '#4b4438', 600); zt(15.6, 6.2, 'แถบปิด', 1.1, '#4b4438', 600);
-zt(17.4, -0.8, 'ตัด', 1, '#c0392b', 600);
-
-// 1:4 print template in real centimetres
+render(zoom, { k, ox: 6 * k, oy: 4 * k, sw: 2.6, fill: '#d9b98a', zones: true });
+zoom.setAttribute('viewBox', `${6 * k + 13 * k} ${4 * k - 1.5 * k} ${22 * k} ${17.5 * k}`);
+const zt = (x, z, t, size, col) => el('text', { x: 6 * k + x * k, y: 4 * k + z * k, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': size * k, fill: col || '#4b4438', 'font-weight': 700, 'font-family': 'Sarabun,Noto Sans Thai,sans-serif' }, zoom, t);
+zt(21.8, 9.2, 'A', 2.2, '#2f6f9f'); zt(28.8, 3.2, 'B', 2.2, '#d9822b');
+zt(24.8, 15.5, 'ผนังซ้าย ↓', 1.1); zt(33.6, 9, 'ผนังหัว →', 1.1); zt(33.6, 15.5, 'พื้น ↘', 1.1); zt(15.6, 6.2, 'แถบปิด', 1.1); zt(17.2, -0.8, 'ตัด', 1, '#c0392b');
+// 1:4 print
 const mini = document.getElementById('mini');
-const MW = 23.4, MH = 15.8;
-mini.setAttribute('width', MW + 'cm'); mini.setAttribute('height', MH + 'cm'); mini.setAttribute('viewBox', `0 0 ${MW * 10} ${MH * 10}`);
-draw(mini, { k: 2.5, ox: 2, oy: 2, sw: 0.5, fill: '#fff', detail: false });
-// mini shelf 26×28 → 6.5×7
-const mini2 = document.getElementById("mini2"); mini2.setAttribute("width", "7cm"); mini2.setAttribute("height", "7.4cm"); mini2.setAttribute("viewBox", "0 0 70 74");
-const sx = 2, sy = 2;
-el('rect', { x: sx, y: sy, width: 65, height: 70, fill: '#fff', stroke: '#c0392b', 'stroke-width': 0.65 }, mini2);
-for (const d of [13.75, 51.25]) el('line', { x1: sx + d, y1: sy, x2: sx + d, y2: sy + 70, stroke: '#2f6f9f', 'stroke-width': 0.5, 'stroke-dasharray': '3 2' }, mini2);
-el('text', { x: sx + 32.5, y: sy + 35, 'text-anchor': 'middle', 'font-size': 4, fill: '#6b655a', 'font-family': 'sans-serif' }, mini2, 'ชั้นลอย');
-el('text', { x: sx + 32.5, y: sy + 41, 'text-anchor': 'middle', 'font-size': 3, fill: '#6b655a', 'font-family': 'sans-serif' }, mini2, 'พับขาลง');
-// 5 cm reference
-el('line', { x1: 2, y1: 151, x2: 52, y2: 151, stroke: '#24211c', 'stroke-width': 0.8 }, mini);
-for (const x of [2, 52]) el('line', { x1: x, y1: 148, x2: x, y2: 154, stroke: '#24211c', 'stroke-width': 0.8 }, mini);
-el('text', { x: 58, y: 152, 'font-size': 3.6, fill: '#24211c', 'font-family': 'sans-serif', 'dominant-baseline': 'middle' }, mini, 'เส้นนี้ต้องยาว 5 ซม. พอดี');
+mini.setAttribute('width', '23.4cm'); mini.setAttribute('height', '15.6cm'); mini.setAttribute('viewBox', '0 0 234 156');
+render(mini, { k: 2.5, ox: 2, oy: 2, sw: 0.5, fill: '#fff' });
+el('line', { x1: 2, y1: 149, x2: 52, y2: 149, stroke: '#24211c', 'stroke-width': 0.8 }, mini);
+for (const x of [2, 52]) el('line', { x1: x, y1: 146, x2: x, y2: 152, stroke: '#24211c', 'stroke-width': 0.8 }, mini);
+el('text', { x: 58, y: 150, 'font-size': 3.6, fill: '#24211c', 'font-family': 'sans-serif', 'dominant-baseline': 'middle' }, mini, 'เส้นนี้ต้องยาว 5 ซม. พอดี');
+const mini2 = document.getElementById('mini2');
+mini2.setAttribute('width', '7cm'); mini2.setAttribute('height', '7.4cm'); mini2.setAttribute('viewBox', '0 0 70 74');
+el('rect', { x: 2, y: 2, width: 65, height: 70, fill: '#fff', stroke: '#c0392b', 'stroke-width': 0.65 }, mini2);
+for (const d of [13.75, 51.25]) el('line', { x1: 2 + d, y1: 2, x2: 2 + d, y2: 72, stroke: '#2f6f9f', 'stroke-width': 0.5, 'stroke-dasharray': '3 2' }, mini2);
+el('text', { x: 34.5, y: 37, 'text-anchor': 'middle', 'font-size': 4, fill: '#6b655a', 'font-family': 'sans-serif' }, mini2, 'ชั้นลอย');
+el('text', { x: 34.5, y: 43, 'text-anchor': 'middle', 'font-size': 3, fill: '#6b655a', 'font-family': 'sans-serif' }, mini2, 'พับขาลง');
 </script>
 </body>
 </html>
