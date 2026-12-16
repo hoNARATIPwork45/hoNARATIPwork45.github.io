@@ -41,6 +41,14 @@ ol.steps>li{counter-increment:s;position:relative;background:var(--card);border:
 ol.steps>li::before{content:counter(s);position:absolute;left:12px;top:10px;width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;text-align:center;line-height:28px}
 ol.steps b{display:block}
 .btn{display:inline-block;background:var(--green);color:#fff;border:0;border-radius:8px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
+.viewer{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#v3d{height:440px;position:relative;touch-action:none}
+#v3d canvas{display:block;width:100%;height:100%}
+.vbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+.vbar button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer}
+.vbar button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+#vcap{padding:0 14px 12px;font-size:16px;min-height:52px}
+#vcap b{color:var(--green)}
 .mini-wrap{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
 @media print{
   body{background:#fff}
@@ -83,6 +91,17 @@ ol.steps b{display:block}
 <h2>วาดทีละขั้น (9 ขั้น)</h2>
 <p class="lead">เส้น<b>สีเข้ม</b>ในแต่ละภาพคือเส้นที่ต้องวาดในขั้นนั้น เส้นจาง ๆ คือที่วาดไปแล้ว ป้ายตัวเลขสีดำคือระยะที่ต้องวัด ใช้ดินสอวาดบน<b>ด้านหน้า</b> (ด้านที่จะโดนอาหาร)</p>
 <div id="steps"></div>
+
+<h2>วิธีพับ (3D หมุนดูได้)</h2>
+<p class="lead" style="margin-bottom:8px">แผ่นในภาพ 3D คือแบบเดียวกับที่วาด ขนาดเดียวกัน กดทีละขั้นหรือกดเล่นทั้งหมด ลากเพื่อหมุนดู ซูมด้วยล้อเมาส์หรือสองนิ้ว</p>
+<div class="viewer">
+  <div id="v3d"></div>
+  <div class="vbar" id="vbar">
+    <button data-i="0">1 กางแผ่น</button><button data-i="1">2 ยกผนัง + มุม</button><button data-i="2">3 หลังคาซ้าย</button><button data-i="3">4 หลังคาขวา</button><button data-i="4">5 แถบปิดปลาย</button>
+    <button id="vplay">▶ เล่นทั้งหมด</button><button id="vcorner">🔍 ดูมุมใกล้ ๆ</button>
+  </div>
+  <div id="vcap"></div>
+</div>
 
 <h2>พับมุม (ดูก่อนพับจริง)</h2>
 <div class="two">
@@ -153,6 +172,110 @@ ol.steps b{display:block}
 </div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// "Wrap Cover": one rectangular sheet (160 × 88 cm) wrapped around a 2×2 group of plates like a gift.
+// Flat coordinates (x, z) on the table, y = up, top face = food side. Floor 57 × 57 in the middle.
+// Every wall (long and short sides) has two creases: the lower band leans out, the upper band leans back in,
+// so the wrapped block bulges at mid height instead of being a flat box. The long sides continue into roof
+// flaps that overlap on top; corners become pleats laid flat on the short walls; the roof flaps' end strips
+// fold down over the short walls (gift-wrap ends).
+(function (G) {
+ function make(cfg = {}) {
+  const D = Math.PI / 180, T = cfg.T || 0.14;
+  const F = cfg.F || 28.5, A1 = cfg.A1 || 8, A2 = cfg.A2 || 7.5, HH = A1 + A2, X0 = F + HH, XE = cfg.XE || 80, ZE = F + HH;   // default sheet 160 × 88
+  const PH1 = 65 * D, PH2 = (180 - Math.atan2(6.78, 3.2) / D) * D;                    // band angles from horizontal-out
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const rot = (o, k, t) => (p) => { const v = sub(p, o), c = Math.cos(t), s = Math.sin(t); return add(o, add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c)))); };
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ease = (x) => { x = clamp(x); return x < 0.5 ? 2 * x * x : 1 - ((-2 * x + 2) ** 2) / 2; };
+  const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const R = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+
+  const P = [];
+  P.push({ id: 'floor', poly: R(-F, F, -F, F) });
+  for (const sz of [1, -1]) P.push({ id: 'wallZ', sz, poly: sz > 0 ? R(-F, F, F, ZE) : R(-F, F, -ZE, -F) });
+  for (const sx of [1, -1]) {
+    P.push({ id: 'wallX', sx, poly: sx > 0 ? R(F, X0, -F, F) : R(-X0, -F, -F, F) });
+    P.push({ id: 'roof', sx, poly: sx > 0 ? R(X0, XE, -F, F) : R(-XE, -X0, -F, F) });
+    for (const sz of [1, -1]) {
+      P.push({ id: 'strip', sx, sz, poly: R(sx > 0 ? X0 : -XE, sx > 0 ? XE : -X0, sz > 0 ? F : -ZE, sz > 0 ? ZE : -F) });
+      const c = [sx * F, sz * F], ax = [sx * X0, sz * F], az = [sx * F, sz * ZE], far = [sx * X0, sz * ZE];
+      P.push({ id: 'gz', sx, sz, poly: [c, az, far] });
+      P.push({ id: 'gx', sx, sz, poly: [c, ax, far] });
+    }
+  }
+  // subdivide the wall bands at the middle crease so each piece stays planar
+  const split = [];
+  for (const p of P) {
+    if (p.id === 'wallX') { const s = p.sx, a = s * F, m = s * (F + A1), b = s * X0; split.push({ ...p, poly: R(Math.min(a, m), Math.max(a, m), -F, F) }, { ...p, poly: R(Math.min(m, b), Math.max(m, b), -F, F) }); }
+    else if (p.id === 'wallZ') { const s = p.sz, a = s * F, m = s * (F + A1), b = s * ZE; split.push({ ...p, poly: R(-F, F, Math.min(a, m), Math.max(a, m)) }, { ...p, poly: R(-F, F, Math.min(m, b), Math.max(m, b)) }); }
+    else if (p.id === 'gz' || p.id === 'gx') {   // finer fan so the pleat bends smoothly
+      const [c, e1, e2] = p.poly, N = 6;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N - i; j++) {
+        const pt = (a, b) => [c[0] + (e1[0] - c[0]) * a / N + (e2[0] - c[0]) * b / N, c[1] + (e1[1] - c[1]) * a / N + (e2[1] - c[1]) * b / N];
+        split.push({ ...p, poly: [pt(i, j), pt(i + 1, j), pt(i, j + 1)] });
+        if (j < N - i - 1) split.push({ ...p, poly: [pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)] });
+      }
+    } else split.push(p);
+  }
+  for (const p of split) { const [a, b, c] = p.poly; const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (cr > 0) p.poly = p.poly.slice().reverse(); }
+
+  function stages(t) {
+    return { w: ease(t / 0.34), rW: ease((t - 0.36) / 0.18), rE: ease((t - 0.52) / 0.18), sW: ease((t - 0.72) / 0.12), sE: ease((t - 0.86) / 0.12) };
+  }
+  // cross-section chain: flat distance u beyond the floor edge → [outward offset, height]
+  function chain(u, w, r3) {
+    const a1 = PH1 * w, a2 = PH2 * w, a3 = a2 + (Math.PI - a2) * r3;
+    let o = 0, y = 0;
+    const seg = (len, a) => { o += len * Math.cos(a); y += len * Math.sin(a); };
+    seg(Math.min(u, A1), a1); if (u > A1) seg(Math.min(u, HH) - A1, a2); if (u > HH) seg(u - HH, a3);
+    return [o, y];
+  }
+  function maps(t) {
+    const s = stages(t), w = s.w;
+    const prof = (u) => chain(u, w, 0);                       // wall profile (no roof)
+    const M = {};
+    M.floor = (p) => p;
+    M.wallX = (sx) => (p) => { const [o, y] = prof(sx * p[0] - F); return [sx * (F + o), y, p[2]]; };
+    M.wallZ = (sz) => (p) => { const [o, y] = prof(sz * p[2] - F); return [p[0], y, sz * (F + o)]; };
+    M.roof = (sx) => { const r3 = sx > 0 ? s.rE : s.rW, lift = sx > 0 ? T * s.rE : 0;
+      return (p) => { const [o, y] = chain(sx * p[0] - F, w, r3); return [sx * (F + o), y + lift, p[2]]; }; };
+    // end strips: roof extension that folds down following the short wall's bulge
+    M.strip = (sx, sz) => { const roof = M.roof(sx), k = sx > 0 ? s.sE : s.sW, out = (sx > 0 ? 4 : 3) * T;
+      return (p) => { const q = roof([p[0], 0, sz * F]), v = sz * p[2] - F;
+        const flat = [q[0], q[1], sz * (F + v)];
+        const [o, y] = prof(Math.max(0, HH - v));
+        const down = [q[0], y + (sx > 0 ? T : 0) * (1 - v / HH), sz * (F + o + out)];
+        return k <= 0 ? flat : lerp3(flat, down, k); }; };
+    // corner pleats: each triangle first continues its own wall to the bulge corner, the excess folds flat onto the short wall
+    M.gx = (sx, sz) => (p) => { const u = sx * p[0] - F, v = sz * p[2] - F, [d, y] = prof(u);
+      return v <= d ? [sx * (F + d), y, sz * (F + v)] : [sx * (F + d - (v - d)), y, sz * (F + prof(u)[0] + 2 * T * w)]; };
+    M.gz = (sx, sz) => (p) => { const u = sx * p[0] - F, v = sz * p[2] - F, [d, y] = prof(v);
+      return u <= d ? [sx * (F + u), y, sz * (F + d)] : [sx * (F + d - (u - d)), y, sz * (F + d - 2 * T * w)]; };   // tucked half sits just inside the end wall, hidden
+    return M;
+  }
+  function build(t) {
+    const M = maps(t);
+    return split.map((p) => {
+      const m = p.id === 'floor' ? M.floor : p.id === 'wallZ' ? M.wallZ(p.sz) : p.id === 'wallX' ? M.wallX(p.sx) : p.id === 'roof' ? M.roof(p.sx) : M[p.id](p.sx, p.sz);
+      const map2 = (q) => m([q[0], 0, q[1]]);
+      return { id: p.id, sx: p.sx, sz: p.sz, poly: p.poly, map: map2, pts: p.poly.map(map2) };
+    });
+  }
+  const PROFILE = [0, A1, HH].map((u) => chain(u, 1, 0));   // wrapped wall profile points [out, y]
+  const ZONES = [];   // cutting board is now a separate rigid board (doubles as a shelf)
+  return { F, HH, A1, X0, XE, ZE, T, ZONES, PROFILE, build, panels: split };
+ }
+  G.WrapCover = Object.assign(make(), { make });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>
 const W = 92, H = 55, NS = 'http://www.w3.org/2000/svg';
 const COL = { cut: '#c0392b', fold: '#2f6f9f', mtn: '#d9822b', light: '#2f6f9f' };
@@ -276,6 +399,80 @@ el('rect', { x: 2, y: 2, width: 65, height: 70, fill: '#fff', stroke: '#c0392b',
 for (const d of [13.75, 51.25]) el('line', { x1: 2 + d, y1: 2, x2: 2 + d, y2: 72, stroke: '#2f6f9f', 'stroke-width': 0.5, 'stroke-dasharray': '3 2' }, mini2);
 el('text', { x: 34.5, y: 37, 'text-anchor': 'middle', 'font-size': 4, fill: '#6b655a', 'font-family': 'sans-serif' }, mini2, 'ชั้นลอย');
 el('text', { x: 34.5, y: 43, 'text-anchor': 'middle', 'font-size': 3, fill: '#6b655a', 'font-family': 'sans-serif' }, mini2, 'พับขาลง');
+
+// ---- 3D fold viewer: the same template folded with the 3D model's fold geometry (rounded sizes) ----
+(function () {
+  const host = document.getElementById('v3d'), cap = document.getElementById('vcap');
+  if (!window.THREE || !THREE.OrbitControls || !window.WrapCover) { host.style.height = 'auto'; host.innerHTML = '<p style="padding:16px">โหลดภาพ 3D ไม่ได้ (ต้องต่ออินเทอร์เน็ต)</p>'; return; }
+  const WC = WrapCover.make({ F: 15, A1: 6.5, A2: 6, XE: 46, T: 0.15 }), XE = WC.XE, ZE = WC.ZE;
+  const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; host.append(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf3ece0);
+  const cam = new THREE.PerspectiveCamera(34, 1, 1, 1000); cam.position.set(-55, 72, 95);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.target.set(0, 3, 0); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI / 2 - 0.05;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a88a, 0.8));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(-40, 90, 55); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.08; Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70 }); scene.add(sun);
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(240, 170), new THREE.MeshStandardMaterial({ color: 0xc9a47c, roughness: 0.95 })); table.rotation.x = -Math.PI / 2; table.position.y = -0.05; table.receiveShadow = true; scene.add(table);
+  // template texture
+  const S = 14, cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; const g = cv.getContext('2d');
+  g.fillStyle = '#d9b98a'; g.fillRect(0, 0, cv.width, cv.height);
+  for (const mx of [0, 1]) for (const mz of [0, 1]) for (const [x0, z0, x1, z1, c] of ZONES) { const a = mir([x0, z0, x1, z1], mx, mz); g.fillStyle = c; g.fillRect(Math.min(a[0], a[2]) * S, Math.min(a[1], a[3]) * S, Math.abs(a[2] - a[0]) * S, Math.abs(a[3] - a[1]) * S); }
+  const dash = { cut: [], fold: [1.2 * S, 0.7 * S], mtn: [1.2 * S, 0.5 * S, 0.25 * S, 0.5 * S], light: [0.3 * S, 0.5 * S] };
+  for (const st of STEPS) for (const l of st.lines) { g.strokeStyle = COL[l.t]; g.lineWidth = (l.t === 'cut' ? 0.35 : l.t === 'light' ? 0.15 : 0.25) * S; g.setLineDash(dash[l.t]); g.beginPath(); g.moveTo(l.s[0] * S, l.s[1] * S); g.lineTo(l.s[2] * S, l.s[3] * S); g.stroke(); }
+  g.setLineDash([]); g.strokeStyle = COL.cut; g.lineWidth = 0.3 * S; for (const [x, z] of [[15, 17], [77, 17], [15, 38], [77, 38]]) { g.fillStyle = '#9fb3a8'; g.fillRect((x - 1.5) * S, (z - 1.5) * S, 3 * S, 3 * S); g.strokeRect((x - 1.5) * S, (z - 1.5) * S, 3 * S, 3 * S); }
+  g.fillStyle = '#555'; g.fillRect(90.5 * S, 12.5 * S, 1 * S, 30 * S); for (const [x, z] of [[10, 1], [82, 1], [10, 54], [82, 54]]) { g.beginPath(); g.arc(x * S, z * S, 0.55 * S, 0, 7); g.fill(); }
+  g.fillStyle = '#4b4438'; g.font = '600 ' + (1.6 * S) + 'px Sarabun, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [x, z, t] of [[46, 22, 'พื้น'], [9.25, 27.5, 'หลังคาซ้าย'], [82.75, 27.5, 'หลังคาขวา']]) g.fillText(t, x * S, z * S);
+  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const front = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.FrontSide }));
+  const cb = document.createElement('canvas'); cb.width = W * 8; cb.height = H * 8; const gb = cb.getContext('2d'); gb.fillStyle = '#b8935f'; gb.fillRect(0, 0, cb.width, cb.height); gb.strokeStyle = 'rgba(70,45,20,.55)'; gb.lineWidth = 2.2; gb.setLineDash([]);
+  for (const st of STEPS) for (const l of st.lines) { gb.beginPath(); gb.moveTo(l.s[0] * 8, l.s[1] * 8); gb.lineTo(l.s[2] * 8, l.s[3] * 8); gb.stroke(); }
+  const texB = new THREE.CanvasTexture(cb); texB.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const back = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ map: texB, roughness: 0.95, side: THREE.BackSide }));
+  for (const m of [front, back]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
+  // pots and plates on the floor
+  const gray = new THREE.MeshStandardMaterial({ color: 0x8d9195, roughness: 0.5, metalness: 0.3 }), white = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6 });
+  for (const x of [-7.5, 7.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.6, 8.5, 32), gray); p.position.set(x, 4.35, -7.3); p.castShadow = true; scene.add(p);
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(6.4, 5.4, 1.6, 32), white); d.position.set(x, 0.9, 7.4); d.castShadow = true; scene.add(d); }
+  let geo = null;
+  function rebuild(t) {
+    const pos = [], uv = [];
+    for (const p of WC.build(t)) { const q = p.pts; for (let i = 1; i < q.length - 1; i++) for (const k of [0, i, i + 1]) { pos.push(q[k][0], q[k][1] + 0.05, q[k][2]); uv.push((p.poly[k][0] + XE) / (2 * XE), 1 - (p.poly[k][1] + ZE) / (2 * ZE)); } }
+    const n = new THREE.BufferGeometry(); n.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); n.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); n.computeVertexNormals();
+    if (geo) geo.dispose(); geo = n; front.geometry = n; back.geometry = n;
+  }
+  const STOPS = [0, 0.345, 0.545, 0.705, 1];
+  const CAPS = [
+    '<b>1 กางแผ่น</b> วางแผ่นให้ด้านหน้า (ด้านที่วาดเส้น) หงายขึ้น วางหม้อและจานบนพื้นตรงกลาง',
+    '<b>2 ยกผนัง + พับมุม</b> ยกผนัง 4 ด้านขึ้นพร้อมกัน ดันเส้นกลางผนังออกให้ป่อง มุมทั้ง 4 จะกลายเป็นหูสามเหลี่ยม พับหูแนบผนังหัวท้าย',
+    '<b>3 หลังคาซ้าย</b> พับหลังคาซ้ายลงมาปิดด้านบน (แถบปิดปลายฝั่งซ้ายยังกางอยู่)',
+    '<b>4 หลังคาขวา</b> พับหลังคาขวาทับหลังคาซ้าย แม่เหล็กยางที่ขอบดูดกับแถบเหล็ก',
+    '<b>5 แถบปิดปลาย</b> พับแถบทั้ง 4 ลงทับหูที่ผนังหัวท้าย แม่เหล็กกลมล็อกกับแหวนเหล็ก เสร็จ',
+  ];
+  let t = 0, tgt = 0, playing = false, step = 0, corner = false, userMoved = false;
+  const btns = [...document.querySelectorAll('#vbar [data-i]')];
+  function go(i) { step = i; tgt = STOPS[i]; cap.innerHTML = CAPS[i]; btns.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); }
+  btns.forEach((b) => b.onclick = () => { playing = false; document.getElementById('vplay').setAttribute('aria-pressed', false); go(+b.dataset.i); });
+  document.getElementById('vplay').onclick = (e) => { playing = !playing; e.currentTarget.setAttribute('aria-pressed', playing); if (playing) { t = 0; go(0); holdT = 1.2; } };
+  document.getElementById('vcorner').onclick = (e) => { corner = !corner; userMoved = false; e.currentTarget.setAttribute('aria-pressed', corner); };
+  ctl.addEventListener('start', () => { userMoved = true; });
+  let holdT = 0;
+  function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  new ResizeObserver(size).observe(host); size();
+  go(0); rebuild(0);
+  let last = performance.now(), built = -1;
+  (function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing && Math.abs(t - tgt) < 1e-4) { holdT -= dt; if (holdT <= 0) { if (step < 4) { go(step + 1); holdT = 1.4; } else playing = false, document.getElementById('vplay').setAttribute('aria-pressed', false); } }
+    const sp = 0.16 * dt; t = t < tgt ? Math.min(tgt, t + sp) : Math.max(tgt, t - sp * 2);
+    if (t !== built) { rebuild(t); built = t; }
+    if (!userMoved) {
+      const T = corner ? new THREE.Vector3(-13, 5, -15) : new THREE.Vector3(0, 3, 0), Pp = corner ? new THREE.Vector3(-42, 30, -52) : new THREE.Vector3(-55, 72, 95);
+      ctl.target.lerp(T, Math.min(1, dt * 3)); cam.position.lerp(Pp, Math.min(1, dt * 2.5));
+    }
+    ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
+  })(last);
+  window.__fold = { go, cam, ctl, reset() { userMoved = false; }, get t() { return t; }, set t(v) { t = v; tgt = v; } };
+})();
 </script>
 </body>
 </html>
