@@ -103,14 +103,25 @@ ol.steps b{display:block}
   <div id="vcap"></div>
 </div>
 
-<h2>พับมุม (ดูก่อนพับจริง)</h2>
+<h2>พับมุม ทีละจังหวะ (ขยายมุมเดียว)</h2>
+<p class="lead" style="margin-bottom:8px">ภาพนี้ตัดมาแค่มุมเดียว ผนังเป็นแนวตรงเพื่อให้ดูง่าย (ของจริงผนังป่องนิดหน่อย เส้นหักมุมเลยเป็นรูปตัว V แต่วิธีพับเหมือนกันทุกอย่าง) สามเหลี่ยม <b style="color:#2f6f9f">A สีฟ้า</b> ติดกับผนังซ้าย สามเหลี่ยม <b style="color:#d9822b">B สีส้ม</b> ติดกับผนังหัว</p>
+<div class="viewer">
+  <div id="c3d" style="height:400px;position:relative;touch-action:none"></div>
+  <div class="vbar" id="cbar">
+    <button data-i="0">① มุมแบน</button><button data-i="1">② ยกผนัง → หูโผล่</button><button data-i="2">③ พับหูแนบผนังหัว</button><button data-i="3">④ แถบปิดทับ</button><button id="cplay">▶ เล่นช้า ๆ</button>
+  </div>
+  <div id="ccap" style="padding:0 14px 12px;font-size:16px;min-height:52px"></div>
+</div>
+<div class="box warn" style="margin-top:12px"><b>ลองก่อนด้วยกระดาษ A4 แผ่นเดียว (5 นาที):</b> ตีเส้นห่างขอบ 4 ซม. ทั้ง 4 ด้าน ได้สี่เหลี่ยมตรงกลาง มุมทั้ง 4 จะเป็นช่องสี่เหลี่ยม 4×4 ตีเส้นทแยงในช่องนั้น แล้วยกขอบขึ้นเป็นถาด มุมจะดันตัวเป็นหูเอง พับหูแนบผนังด้านสั้น นี่คือการพับมุมแบบเดียวกับ Wrap Cover ทุกอย่าง</div>
+
+<h2>แบบมุมบนแผ่นจริง</h2>
 <div class="two">
 <div class="card"><svg id="zoom"></svg></div>
 <ol class="steps" style="margin:0">
-<li><b>ยกผนังขึ้น</b>ยกผนังซ้าย (ติดหลังคา) และผนังหัว (ติดแถบปิด) ขึ้น สี่เหลี่ยมมุมจะถูกดึงขึ้นตาม</li>
+<li><b>ยกผนังขึ้น</b>ยกผนังซ้าย (ติดหลังคา) และผนังหัว (ติดแถบปิด) ขึ้นพร้อมกัน สี่เหลี่ยมมุมจะถูกดึงขึ้นตาม (ภาพ ②)</li>
 <li><b>พับเส้นทแยง</b>ให้ด้านหน้าของสามเหลี่ยม A กับ B ประกบกัน มุมจะกลายเป็น "หู" ยื่นออกนอกกล่อง</li>
-<li><b>พับหูแนบผนังหัว</b>A พับตามเส้นฟ้าหักมุม B พับตามเส้นส้ม (นูน) หูจะแนบผนังหัวด้านนอก</li>
-<li><b>ปิดทับ</b>พับหลังคาลง แล้วพับแถบปิดปลายลงทับหู แม่เหล็กล็อกไว้ หูจะไม่โผล่ให้เห็น</li>
+<li><b>พับหูแนบผนังหัว</b>จับปลายหูแล้วพับไปทางผนังหัว ให้แนบผนังด้านนอก A จะอยู่ชั้นนอก B อยู่ชั้นใน (ภาพ ③)</li>
+<li><b>ปิดทับ</b>พับหลังคาลง แล้วพับแถบปิดปลายลงทับหู แม่เหล็กล็อกไว้ หูจะไม่โผล่ให้เห็น (ภาพ ④)</li>
 </ol>
 </div>
 
@@ -472,6 +483,90 @@ el('text', { x: 34.5, y: 43, 'text-anchor': 'middle', 'font-size': 3, fill: '#6b
     ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
   })(last);
   window.__fold = { go, cam, ctl, reset() { userMoved = false; }, get t() { return t; }, set t(v) { t = v; tgt = v; } };
+})();
+
+// ---- one-corner fold: exact rigid "ear" kinematics with straight walls ----
+(function () {
+  const host = document.getElementById('c3d'), cap = document.getElementById('ccap');
+  if (!window.THREE || !THREE.OrbitControls) { host.style.height = 'auto'; host.innerHTML = '<p style="padding:16px">โหลดภาพ 3D ไม่ได้ (ต้องต่ออินเทอร์เน็ต)</p>'; return; }
+  const s = 12.5, Wd = 15;               // wall height = corner square size, wall length shown
+  const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); host.append(renderer.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf3ece0);
+  const cam = new THREE.PerspectiveCamera(36, 1, 0.5, 500); cam.position.set(-34, 25, 12);
+  const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.target.set(-2, 5, 4); ctl.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8a88a, 0.85)); const sun = new THREE.DirectionalLight(0xffffff, 0.55); sun.position.set(-30, 50, -20); scene.add(sun);
+  const M = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const parts = { floor: M(0xefe2c8), wallL: M(0xe2c79b), wallE: M(0xd9bf92), A: M(0x6f9fc6), B: M(0xe9a35c), strip: M(0xb9b2d8) };
+  const meshes = {}; for (const k in parts) { meshes[k] = new THREE.Mesh(new THREE.BufferGeometry(), parts[k]); scene.add(meshes[k]); }
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x3b3128 }); const edges = new THREE.LineSegments(new THREE.BufferGeometry(), edgeMat); scene.add(edges);
+  const label = (t, col) => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d'); g.font = '700 54px Sarabun, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#fff'; g.strokeText(t, 128, 50); g.fillStyle = col; g.fillText(t, 128, 50);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); sp.scale.set(6, 2.25, 1); sp.renderOrder = 9; scene.add(sp); return sp; };
+  const LA = label('A', '#2f6f9f'), LB = label('B', '#c06a1a'), LW = label('ผนังซ้าย', '#4b4438'), LE = label('ผนังหัว', '#4b4438'), LF = label('พื้น', '#4b4438');
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  function setTris(mesh, tris) { const p = []; for (const t of tris) for (const v of t) p.push(v.x, v.y, v.z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); mesh.geometry.dispose(); mesh.geometry = g; }
+  const quad = (a, b, c, d) => [[a, b, c], [a, c, d]];
+  // phases: 0..1 walls rise (ear pops out), 1..2 ear swings onto the end wall, 2..3 end strip folds down over it
+  function pose(t) {
+    const th = Math.min(1, t) * Math.PI / 2, S = Math.sin(th), C = Math.cos(th);
+    const O = V(0, 0, 0);
+    // floor x,z in [0,Wd]; left wall hinged on z=0 (flat at z<0); end wall hinged on x=0 (flat at x<0)
+    const wl = (x, h) => V(x, h * S, -h * C), we = (z, h) => V(-h * C, h * S, z);
+    const Pa = wl(0, s), Pb = we(0, s);
+    let D, Da, Db;
+    if (t <= 1) {
+      // solve D = (d, h, d): s - h sin + d cos = 0, 2d^2 + h^2 = 2 s^2
+      let d, h;
+      if (th < 1e-4) { d = -s; h = 0; } else { const a = 1 + S * S, b = 2 * s * C, cc = s * s * (1 - 2 * S * S); d = (-b - Math.sqrt(Math.max(0, b * b - 4 * a * cc))) / (2 * a); h = (s + d * C) / S; }
+      D = V(d, h, d); Da = D; Db = D;
+    } else {
+      const k = Math.min(1, t - 1), e = k * k * (3 - 2 * k), ang = (225 - 135 * e) * Math.PI / 180, dir = V(Math.cos(ang), 0, Math.sin(ang));
+      const nrm = V(-Math.sin(ang), 0, Math.cos(ang));   // pushes the ear to the outside of the end wall
+      D = Pa.clone().add(dir.clone().multiplyScalar(s));
+      Db = D.clone().add(nrm.clone().multiplyScalar(0.25 * e)); Da = D.clone().add(nrm.clone().multiplyScalar(0.5 * e));
+    }
+    const off = (v, n) => v.clone().add(n);
+    const nA = t > 1 ? Da.clone().sub(D) : V(0, 0, 0), nB = t > 1 ? Db.clone().sub(D) : V(0, 0, 0);
+    setTris(meshes.floor, quad(V(0, 0, 0), V(Wd, 0, 0), V(Wd, 0, Wd), V(0, 0, Wd)));
+    setTris(meshes.wallL, quad(wl(0, 0), wl(Wd, 0), wl(Wd, s), wl(0, s)));
+    setTris(meshes.wallE, quad(we(0, 0), we(0, s), we(Wd, s), we(Wd, 0)));
+    setTris(meshes.A, [[off(O, nA), off(Pa, nA), Da]]);
+    setTris(meshes.B, [[off(O, nB), off(Pb, nB), Db]]);
+    // end strip: comes down from above over the outside of the end wall (from the roof)
+    const k3 = Math.max(0, Math.min(1, t - 2)), e3 = k3 * k3 * (3 - 2 * k3), sa = (1 - e3) * Math.PI / 2, x0 = -0.9;
+    const top = (z) => V(x0, s + 0.4, z), bot = (z) => V(x0 - s * Math.sin(sa), s + 0.4 - s * Math.cos(sa), z);
+    meshes.strip.visible = t > 2.001;
+    if (meshes.strip.visible) setTris(meshes.strip, quad(top(-0.5), top(Wd), bot(Wd), bot(-0.5)));
+    const ed = [[O, V(Wd, 0, 0)], [O, V(0, 0, Wd)], [O, Pa], [O, Pb], [O, Da], [Pa, Da], [Pb, Db], [wl(0, s), wl(Wd, s)], [we(0, s), we(Wd, s)]];
+    const p = []; for (const [a, b] of ed) p.push(a.x, a.y, a.z, b.x, b.y, b.z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); edges.geometry.dispose(); edges.geometry = g;
+    const cen = (a, b, c) => a.clone().add(b).add(c).multiplyScalar(1 / 3);
+    LA.position.copy(cen(O, Pa, Da)).add(nA.clone().multiplyScalar(4)); LB.position.copy(cen(O, Pb, Db)).add(V(t > 1 ? -0.6 : 0, 0, 0));
+    LB.visible = t < 1.6; LA.visible = t < 2.6; LF.visible = t < 0.3;
+    LW.position.copy(wl(Wd * 0.65, s * 0.55)).add(V(0, 0, -0.8)); LE.position.copy(we(Wd * 0.7, s * 0.55)).add(V(-0.8, 0, 0)); LF.position.set(Wd * 0.6, 0.4, Wd * 0.6);
+  }
+  const STOP = [0, 1, 2, 3];
+  const CAPS = [
+    '<b>① มุมแบน</b> สี่เหลี่ยมมุมมีเส้นทแยงแบ่งเป็น 2 สามเหลี่ยม: <b style="color:#2f6f9f">A</b> ติดผนังซ้าย <b style="color:#c06a1a">B</b> ติดผนังหัว',
+    '<b>② ยกผนังทั้งสองขึ้นพร้อมกัน</b> A กับ B ถูกดึงขึ้นตาม แล้วพับเข้าหากันตามเส้นทแยง (ด้านหน้าประกบกัน) กลายเป็น "หู" สามเหลี่ยมยื่นออกนอกมุม ไม่ต้องดันเอง มันจะพับตัวเอง',
+    '<b>③ พับหูแนบผนังหัว</b> จับปลายหูพับไปทางผนังหัว (ผนังที่มีแถบปิดปลาย) ให้แนบด้านนอก <b style="color:#c06a1a">B</b> อยู่ชั้นใน <b style="color:#2f6f9f">A</b> อยู่ชั้นนอก มุมด้านในปิดสนิท ไม่มีรู',
+    '<b>④ แถบปิดปลายลงทับ</b> ตอนปิดห่อ แถบปิดปลาย (สีม่วง มาจากหลังคา) พับลงมาทับหู หูจะถูกล็อกไว้ไม่ให้เด้งออก',
+  ];
+  let t = 0, tgt = 0, playing = false, hold = 0;
+  const btns = [...document.querySelectorAll('#cbar [data-i]')], playBtn = document.getElementById('cplay');
+  function go(i) { tgt = STOP[i]; cap.innerHTML = CAPS[i]; btns.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); }
+  btns.forEach((b) => b.onclick = () => { playing = false; playBtn.setAttribute('aria-pressed', false); const i = +b.dataset.i; if (STOP[i] < t) t = Math.max(STOP[i], i > 0 ? STOP[i - 1] : 0); go(i); });
+  playBtn.onclick = () => { playing = !playing; playBtn.setAttribute('aria-pressed', playing); if (playing) { t = 0; go(0); hold = 1; } };
+  function size() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  new ResizeObserver(size).observe(host); size();
+  go(0); pose(0);
+  let last = performance.now(), shown = -1;
+  (function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing && t === tgt) { hold -= dt; if (hold <= 0) { const i = STOP.indexOf(tgt); if (i < 3) { go(i + 1); hold = 1.6; } else { playing = false; playBtn.setAttribute('aria-pressed', false); } } }
+    const sp = 0.45 * dt; t = t < tgt ? Math.min(tgt, t + sp) : Math.max(tgt, t - sp * 3);
+    if (t !== shown) { pose(t); shown = t; }
+    ctl.update(); renderer.render(scene, cam); requestAnimationFrame(loop);
+  })(last);
+  window.__corner = { go, set t(v) { t = v; tgt = v; }, cam, ctl };
 })();
 </script>
 </body>
